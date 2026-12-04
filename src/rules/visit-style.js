@@ -1,4 +1,4 @@
-import { findColorValues, isColorProperty } from "../core/color.js";
+import { findColorValues, isColorProperty, isNamedColor, isVisibleColor } from "../core/color.js";
 
 // 색을 받는 이름. CSS 의 색 속성이거나 Color 로 끝난다. 예: backgroundColor, stroke, pointHoverBackgroundColor
 const isColorKey = (name) => isColorProperty(name) || /color$/i.test(name);
@@ -99,6 +99,49 @@ export function inlineStyleProperty(node) {
   return context?.kind === "style" ? context.property : null;
 }
 
+// 값이 색처럼 생겨도 색이 아닐 수 있는 이름. 예: href="#add", id: "#bed"
+const NOT_A_COLOR_KEY = /^(href|id|key|hash|anchor|url|uri|path|link|to|slug|src|target|selector|ref)$/i;
+
+/**
+ * 문자열 전체가 색 값인 리터럴이 놓인 자리. 배열이나 색을 뜻하지 않는 이름의 키에 있어도 색으로 본다.
+ * 예: ["#3B82F6", "#8B5CF6"], { primary: "#3B82F6" }, on ? "#fff" : "#000"
+ * 색 이름(white)은 그냥 단어일 수 있어서 보지 않는다. JSX 속성과 주소처럼 쓰이는 이름의 키도 보지 않는다.
+ * 스타일인지 알 수 없으므로 data 로 본다. var() 가 통하는지는 사람이 정한다.
+ * @param {import("estree").Node & { parent?: any }} node
+ * @returns {{ property: string, kind: "data" } | null}
+ */
+export function wholeColorContext(node) {
+  if (node.type !== "Literal" || typeof node.value !== "string") return null;
+  const value = node.value.trim();
+  if (isNamedColor(value) || !isVisibleColor(value)) return null;
+
+  let holder = node;
+  while (
+    (holder.parent?.type === "ConditionalExpression" && holder.parent.test !== holder) ||
+    holder.parent?.type === "LogicalExpression"
+  ) {
+    holder = holder.parent;
+  }
+  const parent = holder.parent;
+  if (!parent || parent.type === "JSXAttribute" || parent.type === "JSXExpressionContainer") return null;
+  // import 경로, 객체의 키, 비교 대상은 값으로 쓴 색이 아니다.
+  if (parent.type === "ImportDeclaration" || parent.type === "ExportNamedDeclaration" || parent.type === "ExportAllDeclaration") return null;
+  if (parent.type === "Property") {
+    if (parent.key === holder && !parent.computed) return null;
+    const { key } = parent;
+    const name = key.type === "Identifier" ? key.name : typeof key.value === "string" ? key.value : "";
+    if (!parent.computed && NOT_A_COLOR_KEY.test(name)) return null;
+  }
+  // mode === "#fff", case "#fff": 처럼 견주는 값은 쓰는 색이 아니다.
+  if (["MemberExpression", "TSLiteralType", "BinaryExpression", "SwitchCase"].includes(parent.type)) return null;
+  return { property: "", kind: "data" };
+}
+
+/** 노드가 색을 받는 자리인지. 색을 받는 이름의 자리이거나, 문자열 전체가 색 값이다. */
+export function colorSlot(node, sourceCode) {
+  return colorContext(node, sourceCode) ?? wholeColorContext(node);
+}
+
 /**
  * 색을 값으로 받는 자리에 문자열로 적은 색마다 onFound 를 부르는 visitor 를 만든다.
  * @param {import("eslint").Rule.RuleContext} context
@@ -123,7 +166,7 @@ export function visitInlineStyleColors(context, onFound) {
   return {
     Literal(node) {
       if (typeof node.value !== "string") return;
-      const where = colorContext(node, sourceCode);
+      const where = colorSlot(node, sourceCode);
       if (where) scan(node, where);
     },
     TemplateLiteral(node) {

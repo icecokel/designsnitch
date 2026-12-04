@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { replacementNames, tokenSettings } from "./config.js";
 import { isSafeColorReplace } from "./core/action.js";
+import { unknownHint } from "./core/hints.js";
 import { findCssSizes, matchSize, sizeTokenClass } from "./core/size.js";
 import { findArbitraryColors, tokenToClass } from "./core/classes.js";
 import { colorLabel, parseColor } from "./core/color.js";
@@ -217,6 +218,23 @@ function checkCss(file, source, tokens, m, options) {
         };
       }
       const tokenNames = selectColorTokens(usable, tokens.prefer, prefixes);
+      if (tokenNames.length === 0) {
+        // 토큰에 없는 색. 같은 값의 CSS 변수나 가까운 토큰이 있으면 다음에 볼 것으로 붙인다.
+        const hint = unknownHint(tokens, value, utility ?? null);
+        return {
+          file,
+          ...location,
+          rule: "color-unknown",
+          severity: "warning",
+          messageId: hint?.messageId,
+          message: hint
+            ? m[hint.messageId]({ found, raw: !utility, names: hint.labels, candidates: hint.candidates.join(", ") })
+            : utility ? m.unknownColor({ found }) : m.unknownCssColor({ value }),
+          found,
+          candidates: hint?.candidates ?? [],
+          recommended: null,
+        };
+      }
       const candidates = tokenNames.map(toCandidate).filter((candidate) => candidate !== null);
       const recommendedToken = recommendColorCandidate(tokenNames, prefixes);
       const messageId =
@@ -341,6 +359,8 @@ function groupDecisions(violations) {
     if (messageId === "useTokenData") decision.reasons.add("not-a-style");
     if (messageId === "useTokenUnit") decision.reasons.add("unit-conversion");
     if (messageId === "useTokenVarOnly") decision.reasons.add("no-class");
+    if (messageId === "unknownNear") decision.reasons.add("near-token");
+    if (messageId === "unknownVariable") decision.reasons.add("existing-variable");
     if (messageId === "useTokenLineHeight") decision.reasons.add("line-height");
     if (rule.endsWith("-unknown") && rule !== "color-unknown") decision.reasons.add("no-token");
     if (messageId === "useComponentAsk") decision.reasons.add("dynamic-props");

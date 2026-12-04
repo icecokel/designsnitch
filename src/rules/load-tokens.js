@@ -59,8 +59,8 @@ export function loadTokens(settings, cwd) {
   const root = path.resolve(cwd, settings?.designsnitch?.root ?? ".");
   const file = path.resolve(root, tokensPath);
   const project = readProjectTokens(file, root, exclude, m);
-  const { files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3 } = project;
-  const shared = { prefer, files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3 };
+  const { files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables } = project;
+  const shared = { prefer, files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables };
   if (settings?.designsnitch?.palette !== "tailwind") {
     return { colors: project.colors, themed: project.themed, paletteNames: new Set(), ...shared };
   }
@@ -136,14 +136,14 @@ function readProjectTokens(file, root, exclude, m) {
   // import 된 파일의 선언이 먼저 오도록 뒤집어 합친다. 순서는 결과에 영향을 주지 않지만 읽기 쉽다.
   const allCss = sources.map(([, css]) => css).reverse().join("\n");
   const parsed = parseColorTokenData(allCss, exclude);
-  const { classOnly, problems, paths } = addConfigColors(parsed, configFiles, exclude, m);
+  const { classOnly, problems, paths, required } = addConfigColors(parsed, configFiles, exclude, m);
   // theme() 은 Tailwind v3 의 CSS 에서 쓰는 방법이다. v4 에서는 권하지 않는 함수라 후보로 내지 않는다.
   const tailwindV3 = usesV3Directives || isConfig;
   const themePaths = tailwindV3 ? paths : new Map();
   // 기준으로 적은 설정을 못 읽으면 판정할 것이 없다. @config 로 딸려 온 설정이면 알리기만 하고 계속한다.
   if (isConfig && problems.length > 0) throw new Error(problems[0]);
   // 링크된 경로로 들어와도 같은 파일로 알아보도록 실제 경로로 적어 둔다.
-  const deps = [...sources.map(([cssFile]) => cssFile), ...configFiles];
+  const deps = [...sources.map(([cssFile]) => cssFile), ...configFiles, ...required];
   const files = new Set(deps.filter((dep) => fs.existsSync(dep)).map((dep) => fs.realpathSync(dep)));
   // 크기 토큰은 Tailwind v4 의 @theme 에서만 읽는다.
   const sizes = parseSizeTokens(tailwindV3 ? "" : allCss);
@@ -163,6 +163,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
   const classOnly = new Set();
   const problems = [];
   const paths = new Map();
+  const required = [];
   const excluded = (name) => exclude.some((p) => (p.endsWith("*") ? name.startsWith(p.slice(0, -1)) : name === p));
   for (const file of configFiles) {
     let config;
@@ -172,6 +173,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
       problems.push(m.tailwindConfigFailed({ file, reason: error.message.split("\n")[0] }));
       continue;
     }
+    required.push(...config.files);
     if (config.replacesPalette) parsed.resets.push("--color-*");
     for (const [name, color] of config.colors) {
       if (parsed.names.has(name) || excluded(name)) continue;
@@ -181,7 +183,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
       parsed.colors.set(color, [...(parsed.colors.get(color) ?? []), name]);
     }
   }
-  return { classOnly, problems, paths };
+  return { classOnly, problems, paths, required };
 }
 
 function mtimeOf(file) {

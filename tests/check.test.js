@@ -250,7 +250,7 @@ describe("CSS 파일", () => {
 
   it("토큰이 있는 색은 var() 후보와 함께 오류로, 없는 색은 경고로 보고한다", async () => {
     const result = await checkProject({
-      "src/card.module.css": [".card {", "  color: #3B82F6;", "  border: 1px solid #3B82F5;", "}"].join("\n"),
+      "src/card.module.css": [".card {", "  color: #3B82F6;", "  border: 1px solid #00FF88;", "}"].join("\n"),
     });
 
     expect(result.summary).toEqual({ files: 2, errors: 2, warnings: 1 });
@@ -292,8 +292,8 @@ describe("CSS 파일", () => {
         endColumn: 28,
         rule: "color-unknown",
         severity: "warning",
-        message: "#3B82F5의 색은 토큰에 없습니다.",
-        found: "#3B82F5",
+        message: "#00FF88의 색은 토큰에 없습니다.",
+        found: "#00FF88",
         candidates: [],
         recommended: null,
         action: "ask",
@@ -630,9 +630,10 @@ describe("검사하지 못한 색", () => {
     });
     const result = await check({ cwd, config: loadConfig(cwd) });
 
-    expect(result.unchecked).toEqual({ colors: 3, files: 1 });
+    // primary 와 bg 는 문자열 전체가 색이라 검사한다. 그림자 값 속의 #000 만 남는다.
+    expect(result.unchecked).toEqual({ colors: 1, files: 1 });
     expect(formatText(result, "en")).toContain(
-      "Not checked: 3 colors in other strings in 1 file, such as theme objects and chart options. `designsnitch colors` lists them.",
+      "Not checked: 1 color in other strings in 1 file, such as theme objects and chart options. `designsnitch colors` lists them.",
     );
   });
 

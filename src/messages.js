@@ -57,6 +57,10 @@ const en = {
   fontSizeUnknown: ({ found }) => `The font size ${found} is not in the tokens.`,
   unknownColor: ({ found }) => `The color of ${found} is not in the tokens.`,
   unknownCssColor: ({ value }) => `The color ${value} is not in the tokens.`,
+  unknownNear: ({ found, raw, names, candidates }) =>
+    `The color ${raw ? "" : "of "}${found} is not in the tokens. The closest ${names.length === 1 ? "token is" : "tokens are"} ${names.join(", ")}. Candidate: ${candidates}. Using it changes the color.`,
+  unknownVariable: ({ found, raw, names, candidates }) =>
+    `The color ${raw ? "" : "of "}${found} is not in the tokens, but the CSS variable ${names.join(", ")} has the same value.${candidates ? ` Candidate: ${candidates}` : ""}`,
   useComponent: ({ tag, component, path }) =>
     `Use a design system component instead of <${tag}>: ${component} (${path})`,
   useComponentAsk: ({ tag, component, path, dynamicAttribute }) => {
@@ -245,6 +249,10 @@ const ko = {
   fontSizeUnknown: ({ found }) => `${found}의 글자 크기는 토큰에 없습니다.`,
   unknownColor: ({ found }) => `${found}의 색은 토큰에 없습니다.`,
   unknownCssColor: ({ value }) => `${value}의 색은 토큰에 없습니다.`,
+  unknownNear: ({ found, names, candidates }) =>
+    `${found}의 색은 토큰에 없습니다. 가장 가까운 토큰은 ${names.join(", ")}입니다. 후보: ${candidates}. 바꾸면 색이 달라집니다.`,
+  unknownVariable: ({ found, names, candidates }) =>
+    `${found}의 색은 토큰에 없지만, 같은 값의 CSS 변수 ${names.join(", ")}가 있습니다.${candidates ? ` 후보: ${candidates}` : ""}`,
   useComponent: ({ tag, component, path }) =>
     `<${tag}> 대신 디자인 시스템 컴포넌트를 사용하세요: ${component} (${path})`,
   useComponentAsk: ({ tag, component, path, dynamicAttribute }) => {

@@ -153,8 +153,20 @@ Severity follows one rule.
 | Rule | Severity | What it catches |
 | --- | --- | --- |
 | `color-use-token` | Error | A color that has a token, written by hand as an arbitrary value (`bg-[#3B82F6]`), in an inline style (`style={{ color: "#3B82F6" }}`), in a CSS declaration (`color: #3B82F6`) or in `@apply` |
-| `color-unknown` | Warning | A color written by hand with no matching token |
+| `color-unknown` | Warning | A color written by hand with no matching token. When a CSS variable with the same value or a token with almost the same color exists, the warning names it. |
 | `use-ds-component` | Error | A raw tag such as `<button>` used outside the design system directory, when a shared component replaces it |
+
+### What a `color-unknown` warning tells you to look at
+
+A color with no token is a question for a person, and the warning carries what the answer needs.
+
+| The warning says | What it means | What to decide |
+| --- | --- | --- |
+| The CSS variable `--chart-axis` has the same value | A variable that is not a `--color-*` token already holds this exact color. The candidate is `var(--chart-axis)`, or `text-(--chart-axis)` for a class. Reason `existing-variable`. | Use the variable, or turn it into a token. The screen stays the same either way. |
+| The closest token is `--color-violet (#8b5cf5)` | No token has this color, but one is close enough that the two are hard to tell apart side by side. Reason `near-token`. | Whether the two were meant to be the same color. Using the token changes the color a little, so nothing is replaced for you. |
+| Neither | Nothing in the tokens is close. | Whether this color should become a token. `designsnitch colors` shows how often it is used. |
+
+"Close" is a distance of 0.02 or less in OKLab, about the smallest difference the eye notices. Up to three tokens are listed, nearest first. Translucent colors and colors outside sRGB are not compared.
 
 ### Radius and font size
 
@@ -451,7 +463,7 @@ The first line shows how many tokens and components were read from the config. A
 | `fixed` | Only with `--fix`: how many places were replaced. The rest of the result describes the code after the fix. |
 | `violations[].recommended` | The candidate that fits how the color is used: a `text-` class gets the token named for text, a border gets the one named for borders. Only set when exactly one candidate fits, and only a suggestion: an `ask` stays an `ask`. For `replace` and `migrate`, it is the candidate. |
 | `violations[].action` | How to handle the violation. `replace`: replacing `found` with the only candidate keeps the screen and the behavior the same. Only color errors get this. `migrate`: a raw tag with exactly one design system component to move to. The tool cannot tell whether the component passes on the same props or renders the same default styles, so read the component first, then move the tag's props and drop classes the component already applies. The hook reports it after an edit but does not stop the agent from finishing over it. `ask`: a person has to decide: several candidates, a color with no token, a token whose value differs between themes, or a component whose props are dynamic or spread. `repair`: the file could not be parsed. |
-| `decisions` | The `ask` violations grouped into questions: one per color or tag with the same candidates. Each has how often it comes up (`uses`, `files`), up to five `locations`, the `candidates`, a `recommended` candidate when every location agrees, and the `reasons` a person has to decide: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height` or `no-class`. Most used first. |
+| `decisions` | The `ask` violations grouped into questions: one per color or tag with the same candidates. Each has how often it comes up (`uses`, `files`), up to five `locations`, the `candidates`, a `recommended` candidate when every location agrees, and the `reasons` a person has to decide: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height` or `no-class`, `near-token` or `existing-variable`. Most used first. |
 | `next` | What an agent should do with this result, in order |
 | `unchecked` | Colors in other strings that were not checked (`colors`), and how many files they are in (`files`). The text output adds a line when there are any. |
 
@@ -649,7 +661,8 @@ Without `palette`, designsnitch does not flag default palette classes, and does 
 - **Where it looks in JS and TS:** arbitrary color classes in string literals and template literals, which covers `className` and the arguments of `cn()`, `clsx()` and `cva()`, and colors written as strings where a color is expected, including the branches of `a ? "#fff" : "#000"` and `x || "#fff"`. Comments are ignored.
   - **Styles:** a JSX `style` object and an object typed `CSSProperties`. `var(--token)` works there, so these are checked like any other color. A variable name such as `cardStyle` is not taken as proof: it may hold chart settings.
   - **Other color properties:** a property or JSX attribute whose name is a CSS color property or ends in `Color`, such as `backgroundColor` in chart options or `stroke` on an SVG element. The color is reported, with `var(--token)` as a candidate, but marked `ask`: the tool cannot tell whether `var()` works where the value ends up, for example on a canvas.
-  - **Everything else:** colors under other keys (`{ primary: "#3B82F6" }`) and in arrays are not checked, because their purpose cannot be told from the code. The check counts them in `unchecked` so that you know they are there, and `designsnitch colors` lists them.
+  - **A string that is a color and nothing else:** `"#3B82F6"` or `"rgb(59 130 246)"` in an array, under any key (`{ primary: "#3B82F6" }`), in a constant or as a function argument. It is checked the same way as the color properties above, and marked `ask`. Color names such as `white` are left alone here, and so are JSX attributes and keys that hold addresses, such as `href` and `id`, where `"#add"` is not a color.
+  - **Everything else:** a color inside a longer string, such as a shadow value, is not checked. The check counts these in `unchecked` so that you know they are there.
 - **Where it looks in CSS:** colors in declaration values and arbitrary color classes in `@apply`, in `.css` files including CSS Modules. In the token CSS, declarations that define a variable (`--name: ...`) are skipped, since that is where tokens are defined. In every other CSS file they are checked like any other declaration. Only colors are checked in CSS for now.
 - **Themes:** when a token has different values per theme, all of them count as that token's value. Replacing a color with such a token changes the color in the other themes, so those errors are marked `ask`.
 - **Fixes:** designsnitch reports candidates and never rewrites code by itself, even when there is only one candidate.
@@ -666,10 +679,9 @@ These are detected, but not matched to a token:
 These are not checked:
 
 - Values from Tailwind's default theme other than the color palette
-- The nearest token for a color that has none
 - Automatic fixing of anything but `replace`. Moving a tag to a component (`migrate`) and violations a person has to decide (`ask`) are never changed by `--fix`.
 - Biome. It cannot run ESLint plugins, and its own plugin API works on a different syntax tree, so the rules would have to be written again.
-- Colors under keys that do not say color, such as `{ primary: "#3B82F6" }`, and colors in arrays. They are counted in `unchecked`.
+- Colors inside a longer string, such as `"0 0 0 1px #000"`. They are counted in `unchecked`.
 - SCSS and other preprocessors
 - Spacing. `designsnitch sizes` lists it, and nothing more: a single value cannot tell a mistake from a choice.
 - Radius and font size in Tailwind v3 projects, and Tailwind's default radius and font size scales. Only the project's own `--radius-*` and `--text-*` tokens are the standard.

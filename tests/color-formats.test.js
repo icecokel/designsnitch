@@ -265,10 +265,14 @@ export const Chart = () => <Line data={data} stroke="#3B82F6" fill={"#fff"} colo
     expect(result.unchecked).toEqual({ colors: 1, files: 1 });
   });
 
-  it("색을 받는 이름이 아닌 키와 배열의 색은 여전히 세기만 한다", async () => {
+  it("색을 받는 이름이 아닌 키와 배열에 있어도, 문자열 전체가 색이면 검사한다", async () => {
     const result = await run("src/theme.js", `export const theme = { primary: "#3B82F6", series: ["#3B82F6", "#123456"] };`);
-    expect(brief(result)).toEqual([]);
-    expect(result.unchecked).toEqual({ colors: 3, files: 1 });
+    expect(result.violations.map((v) => [v.rule, v.found, v.action])).toEqual([
+      ["color-use-token", "#3B82F6", "ask"],
+      ["color-use-token", "#3B82F6", "ask"],
+      ["color-unknown", "#123456", "ask"],
+    ]);
+    expect(result.unchecked).toEqual({ colors: 0, files: 0 });
   });
 });
 

@@ -5,9 +5,8 @@ import { ruleTester } from "./rule-tester.js";
 ruleTester.run("color-use-token (인라인 스타일)", colorUseToken, {
   valid: [
     { name: "var() 로 토큰을 쓴 인라인 스타일", code: `<div style={{ color: "var(--color-primary-500)" }} />` },
-    { name: "색을 받는 이름이 아닌 키", code: `const theme = { primary: "#3B82F6" };` },
     { name: "색을 받는 이름이 아닌 JSX 속성", code: `<Chart title="#3B82F6" />` },
-    { name: "계산된 키", code: `<div style={{ [key]: "#3B82F6" }} />` },
+    { name: "주소처럼 쓰이는 이름의 키", code: `const link = { href: "#3B82F6" };` },
   ],
   invalid: [
     {
@@ -83,8 +82,8 @@ ruleTester.run("color-unknown (인라인 스타일)", colorUnknown, {
   invalid: [
     {
       name: "토큰에 없는 색",
-      code: `<div style={{ color: "#3B82F5" }} />`,
-      errors: [{ message: "#3B82F5의 색은 토큰에 없습니다.", line: 1, column: 23, endColumn: 30 }],
+      code: `<div style={{ color: "#00FF88" }} />`,
+      errors: [{ message: "#00FF88의 색은 토큰에 없습니다.", line: 1, column: 23, endColumn: 30 }],
     },
   ],
 });

@@ -226,7 +226,7 @@ describe("Tailwind v3", () => {
   });
 
   it("토큰을 정의하는 tailwind.config 안의 색은 검사하지 못한 색으로 세지 않는다", async () => {
-    const cwd = tempProject({ ...config, ...v3, "src/theme.js": `export const chart = { line: "#abcdef" };` });
+    const cwd = tempProject({ ...config, ...v3, "src/theme.js": `export const chart = { line: "#abcdef", shadow: "0 0 0 1px #000001" };` });
     const result = await check({ cwd, config: loadConfig(cwd), lang: "en" });
     expect(result.unchecked).toEqual({ colors: 1, files: 1 });
     const tokens = loadTokens(settings(cwd), cwd);

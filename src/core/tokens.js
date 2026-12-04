@@ -94,13 +94,23 @@ export function parseColorTokenData(css, exclude = []) {
   const names = new Set();
   const resets = [];
   const varOnly = new Set();
+  /** @type {Map<string, string[]>} 색 값 → 토큰은 아니지만 그 값인 CSS 변수들 */
+  const variables = new Map();
   for (const [name, { global, scoped, theme }] of declared) {
     // Tailwind 는 --color-*: initial 처럼 네임스페이스를 비울 수 있다. 토큰이 아니라 기본 테마를 지우는 선언이다.
     if (name.endsWith("*")) {
       if ([...global, ...scoped].some((value) => value.trim() === "initial")) resets.push(name);
       continue;
     }
-    if (!COLOR_TOKEN.test(name)) continue;
+    if (!COLOR_TOKEN.test(name)) {
+      // --chart-axis 처럼 토큰은 아니어도 어디서나 쓸 수 있고 값이 색 하나인 변수는 기억해 둔다.
+      // 토큰에 없는 색을 만났을 때 "같은 값의 변수가 이미 있다"고 알려 주기 위해서다. Tailwind 내부 변수(--tw-*)는 뺀다.
+      if (global.length === 0 || name.startsWith("--tw-")) continue;
+      const values = new Set([...global, ...scoped].flatMap((value) => resolve(value, new Set([name]))).map((value) => normalizeColor(value) ?? ""));
+      const [only] = values;
+      if (values.size === 1 && only) variables.set(only, [...(variables.get(only) ?? []), name]);
+      continue;
+    }
     // .promo { --color-promo: ... } 처럼 일부에서만 선언된 변수는 어디서나 쓸 수 있는 토큰이 아니다.
     if (global.length === 0) continue;
     names.add(name);
@@ -119,7 +129,7 @@ export function parseColorTokenData(css, exclude = []) {
     }
     if (resolved.size > 1) themed.add(name);
   }
-  return { colors, themed, names, resets, varOnly };
+  return { colors, themed, names, resets, varOnly, variables };
 }
 
 /** 토큰을 CSS 에서 가리키는 표기. Tailwind 접두어가 있으면 변수 이름에 붙는다. 예: var(--tw-color-brand) */

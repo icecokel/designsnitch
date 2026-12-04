@@ -10,9 +10,9 @@ ruleTester.run("color-unknown", rule, {
   invalid: [
     {
       name: "토큰에 없는 색",
-      code: `<div className="bg-[#3B82F5]" />`,
+      code: `<div className="bg-[#00FF88]" />`,
       errors: [
-        { message: "bg-[#3B82F5]의 색은 토큰에 없습니다.", line: 1, column: 17, endColumn: 29 },
+        { message: "bg-[#00FF88]의 색은 토큰에 없습니다.", line: 1, column: 17, endColumn: 29 },
       ],
     },
     {
