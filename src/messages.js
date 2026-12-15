@@ -27,6 +27,8 @@ const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const needs = (n) => (n === 1 ? "needs" : "need");
 
 const en = {
+  useTokenConflict: ({ found, candidates }) => `${found} matches ${candidates}, which may also change other properties. Check the generated CSS.`,
+  useTokenContext: ({ found, candidates }) => `Check whether ${found} is a Tailwind class before using ${candidates}.`,
   // 규칙
   useToken: ({ found, tokens, candidates }) =>
     `${found} has the same color as ${tokens}. Use instead: ${candidates}`,
@@ -45,6 +47,8 @@ const en = {
       : `${found} has the same color as ${tokens}, but that token is only a CSS variable. Tailwind v3 makes classes from tailwind.config, so there is no class for it. Adding it to the config gives it a class.`,
   sizeUseToken: ({ kind, reason, found, tokens, candidates }) => {
     const what = kind === "radius" ? "radius" : "font size";
+    if (reason === "useTokenThemed") return `${found} matches ${tokens} but the size can change across themes. Check ${candidates}.`;
+    if (reason === "useTokenConflict" || reason === "useTokenContext") return en[reason]({ found, candidates });
     if (reason === "useTokenUnit")
       return `${found} is the same ${what} as ${tokens} only when the root font size is 16px, because one is in px and the other in rem. Candidate: ${candidates}`;
     if (reason === "useTokenVarOnly")
@@ -220,6 +224,8 @@ Exit codes of check: 0 no errors, 1 errors found, 2 could not run
 };
 
 const ko = {
+  useTokenConflict: ({ found, candidates }) => `${found}의 후보 ${candidates}가 다른 속성까지 바꿀 수 있습니다. 빌드한 CSS를 확인하세요.`,
+  useTokenContext: ({ found, candidates }) => `${found}가 Tailwind 클래스인지 확인한 뒤 ${candidates} 사용을 결정하세요.`,
   useToken: ({ found, tokens, candidates }) =>
     `${found}의 색은 토큰 ${tokens}의 값입니다. 대신 사용: ${candidates}`,
   useTokenThemed: ({ found, tokens, candidates }) =>
@@ -237,6 +243,8 @@ const ko = {
       : `${found}의 색은 토큰 ${tokens}의 값이지만, 이 토큰은 CSS 변수로만 있습니다. Tailwind v3는 tailwind.config에서 클래스를 만들므로 이 토큰의 클래스가 없습니다. 설정에 추가하면 클래스가 생깁니다.`,
   sizeUseToken: ({ kind, reason, found, tokens, candidates }) => {
     const what = kind === "radius" ? "radius" : "글자 크기";
+    if (reason === "useTokenThemed") return `${found}와 ${tokens}의 크기가 다른 테마에서는 다를 수 있습니다. 후보 ${candidates}를 확인하세요.`;
+    if (reason === "useTokenConflict" || reason === "useTokenContext") return ko[reason]({ found, candidates });
     if (reason === "useTokenUnit")
       return `${found}은(는) 루트 글자 크기가 16px일 때만 토큰 ${tokens}와 같은 ${what}입니다. 한쪽은 px, 다른 쪽은 rem이기 때문입니다. 후보: ${candidates}`;
     if (reason === "useTokenVarOnly")

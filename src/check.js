@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { replacementNames, tokenSettings } from "./config.js";
-import { isSafeColorReplace } from "./core/action.js";
+import { colorReason, isSafeColorReplace } from "./core/action.js";
 import { unknownHint } from "./core/hints.js";
 import { findCssSizes, matchSize, sizeTokenClass } from "./core/size.js";
 import { findArbitraryColors, tokenToClass } from "./core/classes.js";
@@ -200,7 +200,7 @@ function checkCss(file, source, tokens, m, options) {
       const classable = utility ? classableTokens(known, tokens, utility, opacity) : null;
       const toCandidate = (name) => {
         if (utility) return classable.toClass(name);
-        return viaTheme(name) ? themeValue(tokens.themePaths.get(name), opacity) : tokenValue(name, tokens.prefix, opacity);
+        return viaTheme(name) ? themeValue(tokens.themePaths.get(name), opacity) : tokenValue(name, tokens, opacity);
       };
       // 클래스로만 쓸 수 있는 토큰은 선언의 값을 대신할 수 없다. 그래도 직접 쓴 색이라는 것은 알린다.
       const usable = utility ? classable.names : known.filter((name) => !tokens.classOnly.has(name) || viaTheme(name));
@@ -237,8 +237,10 @@ function checkCss(file, source, tokens, m, options) {
       }
       const candidates = tokenNames.map(toCandidate).filter((candidate) => candidate !== null);
       const recommendedToken = recommendColorCandidate(tokenNames, prefixes);
-      const messageId =
-        opacity !== null ? "useTokenAlpha" : classable?.varOnly ? "useTokenVarOnly" : tokenNames.some((name) => tokens.themed.has(name)) ? "useTokenThemed" : "useToken";
+      const messageId = colorReason({
+        utility, candidates, opacity, varOnly: classable?.varOnly,
+        themed: tokenNames.some((name) => tokens.themed.has(name)),
+      });
       return {
         file,
         ...location,
@@ -289,7 +291,7 @@ function checkCssSizes(file, source, tokens, m) {
       continue;
     }
     const candidates = match.names.map((name) =>
-      utility ? sizeTokenClass(kind, utility, name, match.varOnly) : tokenVar(name, tokens.prefix),
+      utility ? sizeTokenClass(kind, utility, name, match.varOnly) : tokenVar(name, tokens),
     );
     findings.push({
       ...base,
@@ -353,6 +355,8 @@ function groupDecisions(violations) {
     if (decision.recommended !== recommended) decision.recommended = null;
     if (candidates.length > 1) decision.reasons.add("multiple-candidates");
     if (rule === "color-unknown") decision.reasons.add("no-token");
+    if (messageId === "useTokenConflict") decision.reasons.add("class-conflict");
+    if (messageId === "useTokenContext") decision.reasons.add("class-context");
     if (messageId === "useTokenThemed") decision.reasons.add("themed-token");
     if (messageId === "useTokenClassOnly") decision.reasons.add("class-only-token");
     if (messageId === "useTokenAlpha") decision.reasons.add("translucent");

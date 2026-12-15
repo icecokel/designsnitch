@@ -32,7 +32,7 @@ export function createSizeRule(kind, mode) {
       },
       ...(isUseToken ? { fixable: "code", hasSuggestions: true } : {}),
       schema: [],
-      messages: { useToken: TEXT, useTokenUnit: TEXT, useTokenLineHeight: TEXT, useTokenVarOnly: TEXT, unknown: TEXT, replace: TEXT },
+      messages: { useToken: TEXT, useTokenThemed: TEXT, useTokenConflict: TEXT, useTokenContext: TEXT, useTokenUnit: TEXT, useTokenLineHeight: TEXT, useTokenVarOnly: TEXT, unknown: TEXT, replace: TEXT },
     },
     create(context) {
       let tokens;
@@ -64,6 +64,7 @@ export function createSizeRule(kind, mode) {
           return;
         }
         if (!isUseToken) return;
+        if (asClass && !where.classContext) match.messageId = "useTokenContext";
         const candidates = match.names.map((name) => toCandidate(name, match.varOnly));
         const text = m.sizeUseToken({
           kind,
@@ -84,7 +85,7 @@ export function createSizeRule(kind, mode) {
         });
       }
 
-      const variable = (name) => tokenVar(name, tokens.prefix);
+      const variable = (name) => tokenVar(name, tokens);
 
       return mergeVisitors(
         visitStrings(

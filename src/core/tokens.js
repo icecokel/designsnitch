@@ -133,7 +133,8 @@ export function parseColorTokenData(css, exclude = []) {
 }
 
 /** 토큰을 CSS 에서 가리키는 표기. Tailwind 접두어가 있으면 변수 이름에 붙는다. 예: var(--tw-color-brand) */
-export function tokenVar(name, prefix) {
+export function tokenVar(name, { prefix, varOnly }) {
+  if (varOnly?.has(name)) return `var(${name})`;
   return `var(${prefix ? name.replace(/^--/, `--${prefix}-`) : name})`;
 }
 
@@ -152,8 +153,8 @@ export function lookupColor(colors, value) {
 }
 
 /** 토큰을 CSS 값으로 쓰는 표기. 불투명도가 있으면 투명과 섞는다. */
-export function tokenValue(name, prefix, opacity) {
-  const reference = tokenVar(name, prefix);
+export function tokenValue(name, tokens, opacity) {
+  const reference = tokenVar(name, tokens);
   return opacity === null ? reference : `color-mix(in srgb, ${reference} ${opacity}%, transparent)`;
 }
 

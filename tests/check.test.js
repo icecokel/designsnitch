@@ -552,7 +552,7 @@ describe("사용자 결정 (decisions)", () => {
         '"border-[#FfF]";',
         '"fill-[#FFFFFF]";',
         '"ring-[#fff]";',
-        '"text-[#3b82f6]";',
+        'cn("text-[#3b82f6]");',
       ].join("\n"),
       "src/b.tsx": '<input {...props} />;\n"text-[#fff]";',
       "src/c.css": ".card { color: #FFFFFF; }",
@@ -596,7 +596,7 @@ describe("사용자 결정 (decisions)", () => {
         .dark { --color-surface: #111; }
       `,
       "src/a.css": ".card { color: #ABC; border-color: #aabbcc; background: #eee; }",
-      "src/b.tsx": '"text-[#abc] text-[#AABBCC] bg-[#abc] bg-[#eee]";',
+      "src/b.tsx": 'cn("text-[#abc] text-[#AABBCC] bg-[#abc] bg-[#eee]");',
     });
     expect(result.decisions.map(({ subject, uses, candidates, recommended, reasons }) =>
       [subject, uses, candidates, recommended, reasons])).toEqual([
