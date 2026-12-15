@@ -72,6 +72,7 @@ const MAX_DECISION_LOCATIONS = 5;
  * @param {ReturnType<typeof import("./config.js").loadConfig>} options.config
  * @param {string[]} [options.paths] 검사할 파일이나 디렉터리 (cwd 기준)
  * @param {"en" | "ko"} [options.lang] 문장의 언어. 없으면 설정의 lang, 환경 변수, 영어 순으로 정한다
+ * @param {boolean} [options.includeMembers] review 명령에서 각 결정에 속한 모든 위치를 요청한다
  * @param {string} [options.sourceCwd] 임시 복사본을 검사할 때 원본 프로젝트 디렉터리
  * @returns {Promise<{
  *   designSystem: { colorTokens: number, components: number, replacedTags: number },
@@ -83,7 +84,7 @@ const MAX_DECISION_LOCATIONS = 5;
  * }>} designSystem 은 설정에서 읽어 낸 것의 개수, problems 는 결과를 믿기 어렵게 만드는 설정 문제,
  *   next 는 이 결과를 받은 에이전트가 순서대로 할 일
  */
-export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd }) {
+export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd, includeMembers = false }) {
   lang = resolveLang(lang, config.lang);
   const m = messages(lang);
   const root = path.resolve(sourceCwd, config.root ?? ".");
@@ -152,7 +153,7 @@ export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd 
       return { ...finding, action, recommended };
     });
   const violations = findings.map(({ messageId, ...violation }) => violation);
-  const decisions = groupDecisions(findings);
+  const decisions = groupDecisions(findings, includeMembers);
 
   return {
     designSystem,
@@ -342,7 +343,7 @@ function decisionSubject({ rule, found }) {
  * @param {(Violation & { messageId?: string })[]} violations
  * @returns {Decision[]}
  */
-function groupDecisions(violations) {
+function groupDecisions(violations, includeMembers) {
   /** @type {Map<string, Omit<Decision, "id" | "files" | "reasons"> & { files: Set<string>, reasons: Set<Decision["reasons"][number]> }>} */
   const byQuestion = new Map();
   for (const violation of violations) {
@@ -350,12 +351,15 @@ function groupDecisions(violations) {
     const { rule, candidates, recommended, messageId, file, line, column } = violation;
     const subject = decisionSubject(violation);
     // 역할 때문에 순서만 다른 후보는 같은 질문으로 묶는다.
-    const key = JSON.stringify([rule, subject, [...candidates].sort(), messageId === "useComponentAsk"]);
+    // 차트 데이터와 CSS 선언 등 후보가 같아도 적용 조건이 다르면 분리한다.
+    const mode = messageId === "useToken" || messageId === "useComponentAsk" ? messageId : null;
+    const key = JSON.stringify([rule, subject, [...candidates].sort(), mode]);
     let decision = byQuestion.get(key);
     if (!decision) {
       decision = { rule, subject, uses: 0, files: new Set(), locations: [], candidates, recommended, reasons: new Set() };
       byQuestion.set(key, decision);
     }
+    if (includeMembers) (decision.members ??= []).push(violation);
     decision.uses += 1;
     decision.files.add(file);
     if (decision.locations.length < MAX_DECISION_LOCATIONS) decision.locations.push({ file, line, column });

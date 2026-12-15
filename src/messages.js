@@ -203,9 +203,18 @@ const en = {
   askAgent: ({ configFile }) =>
     `Ask your coding agent: "Set up designsnitch in this project." It finds the token CSS and the shared components, writes ${configFile}, and puts the rules into ESLint.`,
 
+  reviewBlocked: "Resolve config and parse problems before reviewing changes.",
+  reviewEmpty: "No decisions eligible for batch replacement.",
+  reviewHelp: "Preview with --select decision-N=candidate. Repeat --select for more groups.",
+  reviewRecommended: name => ` (recommended ${name})`,
+  reviewConfirm: hash => `Preview only. To approve these changes, repeat the command with --apply ${hash}`,
+  reviewApplied: n => `Applied ${n} approved replacements.`,
+  reviewStale: "The selection or files have changed. Preview again before applying.",
+  badChoice: value => `Invalid or repeated selection ${value}. Run review to see eligible candidates.`,
   cliUsage: `Usage: designsnitch <command> [paths...] [--format text|json] [--fix] [--config file] [--lang en|ko]
 
 Commands
+  review    Preview --select decision-N=candidate and confirm with --apply <hash>.
   check     Checks that UI code follows the design system.
   colors    Lists the colors the code uses. Works without a config file.
   sizes     Lists the font sizes, radii and spacing the code writes by hand. Works without a config file.
@@ -389,9 +398,18 @@ const ko = {
   askAgent: ({ configFile }) =>
     `코딩 에이전트에게 "이 프로젝트에 designsnitch를 설정해 줘"라고 요청하세요. 토큰 CSS와 공용 컴포넌트를 찾아 ${configFile} 을 만들고 ESLint에 규칙을 넣습니다.`,
 
+  reviewBlocked: "설정과 구문 오류를 먼저 해결한 뒤 다시 검토하세요.",
+  reviewEmpty: "일괄 적용할 수 있는 결정이 없습니다.",
+  reviewHelp: "--select 결정ID=후보 로 미리 보세요. 여러 그룹은 --select 를 반복하세요.",
+  reviewRecommended: name => ` (추천 ${name})`,
+  reviewConfirm: hash => `미리 보기입니다. 승인하려면 같은 명령에 --apply ${hash} 를 추가하세요.`,
+  reviewApplied: n => `승인한 ${n}곳을 바꿨습니다.`,
+  reviewStale: "선택이나 파일이 달라졌습니다. 다시 미리 보고 적용하세요.",
+  badChoice: value => `잘못됐거나 중복된 선택입니다 (${value}). review 로 가능한 후보를 확인하세요.`,
   cliUsage: `사용법: designsnitch <명령> [경로...] [--format text|json] [--fix] [--config 파일] [--lang en|ko]
 
 명령
+  review    --select 결정ID=후보 로 미리 본 뒤 --apply <해시> 로 승인한 곳만 바꿉니다.
   check     UI 코드가 디자인 시스템을 따르는지 검사합니다.
   colors    코드에서 쓰는 색을 모아 보여줍니다. 설정 파일이 없어도 됩니다.
   sizes     코드가 직접 쓴 글자 크기, radius, 간격을 모아 보여줍니다. 설정 파일이 없어도 됩니다.

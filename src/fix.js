@@ -9,6 +9,11 @@ import path from "node:path";
  * @returns {number} 고친 수
  */
 export function applyReplacements(cwd, violations) {
+  const plan = planReplacements(cwd, violations);
+  return writePlan(plan);
+}
+
+export function planReplacements(cwd, violations) {
   /** @type {Map<string, import("./check.js").Violation[]>} */
   const byFile = new Map();
   for (const violation of violations) {
@@ -16,10 +21,11 @@ export function applyReplacements(cwd, violations) {
     byFile.set(violation.file, [...(byFile.get(violation.file) ?? []), violation]);
   }
 
-  let fixed = 0;
+  const plan = [];
   for (const [file, list] of byFile) {
     const target = path.resolve(cwd, file);
     let source = fs.readFileSync(target, "utf8");
+    const original = source;
     const lineStarts = [0];
     for (let i = 0; i < source.length; i++) if (source[i] === "\n") lineStarts.push(i + 1);
     const offset = (line, column) => lineStarts[line - 1] + column - 1;
@@ -30,13 +36,23 @@ export function applyReplacements(cwd, violations) {
       // 뒤에서부터 바꿔야 앞의 위치가 밀리지 않는다.
       .sort((a, b) => b.start - a.start);
     let last = Infinity;
+    let count = 0;
     for (const { start, end, v } of edits) {
       if (end > last) continue; // 겹치는 범위는 한 번만
       source = source.slice(0, start) + v.candidates[0] + source.slice(end);
       last = start;
-      fixed += 1;
+      count += 1;
     }
-    if (edits.length > 0) fs.writeFileSync(target, source);
+    if (count > 0) plan.push({ target, original, source, count });
+  }
+  return plan;
+}
+
+export function writePlan(plan) {
+  let fixed = 0;
+  for (const { target, source, count } of plan) {
+    fs.writeFileSync(target, source);
+    fixed += count;
   }
   return fixed;
 }
