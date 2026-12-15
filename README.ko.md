@@ -393,6 +393,8 @@ Tailwind 기본 팔레트
 
 v3 프로젝트는 색을 `tailwind.config.js`에 두고, CSS는 `@tailwind base`로 시작합니다. `tokens`는 평소처럼 CSS 파일을 가리키면 됩니다. 그 CSS가 `@tailwind`를 쓰면 `designsnitch.config.json` 옆의 `tailwind.config.js`(또는 `.cjs`, `.mjs`, `.ts`)를 읽습니다. `tokens`에 설정 파일을 직접 적어도 됩니다. `"palette": "tailwind"`는 v3 팔레트를 `tailwindcss/colors`에서 읽습니다.
 
+`prefix: "tw-"`를 설정하면 `check --fix`와 ESLint는 접두어와 variant를 유지합니다. 예를 들어 brand 토큰과 값이 같으면 `hover:tw-text-[#123456]`을 `hover:tw-text-brand`로 바꿉니다. `stats`는 두 표기를 모두 집계합니다. 접두어가 빠졌거나 설정과 다른 클래스는 자동 수정과 클래스 사용률 집계에서 제외합니다.
+
 v3는 색에 CSS 변수를 만들지 않으므로 가리킬 `var()`가 없습니다. 대신 색이 어디에 쓰였는지에 따라 후보가 달라집니다.
 
 | 색이 쓰인 곳 | 후보 |

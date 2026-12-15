@@ -1,4 +1,5 @@
 import postcss from "postcss";
+import { stripV3Prefix } from "./classes.js";
 import { normalizeColor, parseColor } from "./color.js";
 
 const COLOR_TOKEN = /^--color-/;
@@ -197,8 +198,8 @@ export function classableTokens(names, tokens, utility, opacity) {
   };
 }
 
-export function utilityColorPrefixes(utility) {
-  const kind = utility.toLowerCase().split("-", 1)[0];
+export function utilityColorPrefixes(utility, v3Prefix) {
+  const kind = stripV3Prefix(utility, v3Prefix).toLowerCase().split("-", 1)[0];
   if (["border", "ring", "outline", "divide"].includes(kind)) return ROLE_PREFIXES.border;
   return kind === "text" || kind === "bg" ? ROLE_PREFIXES[kind] : [];
 }

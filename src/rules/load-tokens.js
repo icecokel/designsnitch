@@ -15,7 +15,8 @@ import { flattenColors, loadConfigColors } from "./tailwind-config.js";
  * @property {string[]} prefer 먼저 적용할 토큰 접두어
  * @property {Set<string>} paletteNames 기본 팔레트에서 온 토큰 이름들. palette 설정이 없으면 비어 있다
  * @property {Set<string>} files 토큰을 읽은 파일들의 절대 경로. 토큰 CSS, 그것이 @import 한 CSS, Tailwind JavaScript 설정
- * @property {string | null} prefix Tailwind 접두어. @import "tailwindcss" prefix(tw) 의 tw
+ * @property {string} v3Prefix 유틸리티 이름에 붙는 v3 클래스 접두어. 예: "tw-"
+ * @property {string | null} prefix Tailwind v4 접두어. @import "tailwindcss" prefix(tw) 의 tw
  * @property {Set<string>} classOnly 클래스로만 쓸 수 있는 토큰 이름들. JavaScript 설정의 색에는 CSS 변수가 없다
  * @property {string[]} problems 토큰을 다 읽지 못하게 만든 문제. 예: 불러오지 못한 JavaScript 설정
  * @property {Map<string, string[]>} themePaths Tailwind v3 에서 CSS 변수가 없는 토큰의 설정 키 경로.
@@ -36,7 +37,7 @@ export function definesTokens(tokens, filename) {
   }
 }
 
-/** @typedef {ReturnType<typeof parseColorTokenData> & Pick<Tokens, "files" | "prefix" | "classOnly" | "problems" | "themePaths"> & { tailwindV3: boolean }} ProjectTokens */
+/** @typedef {ReturnType<typeof parseColorTokenData> & Pick<Tokens, "files" | "prefix" | "v3Prefix" | "classOnly" | "problems" | "themePaths"> & { tailwindV3: boolean }} ProjectTokens */
 
 /** @type {Map<string, { deps: [string, number][], tokens: ProjectTokens }>} */
 const cache = new Map();
@@ -59,8 +60,8 @@ export function loadTokens(settings, cwd) {
   const root = path.resolve(cwd, settings?.designsnitch?.root ?? ".");
   const file = path.resolve(root, tokensPath);
   const project = readProjectTokens(file, root, exclude, m);
-  const { files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables } = project;
-  const shared = { prefer, files, prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables };
+  const { files, prefix, v3Prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables } = project;
+  const shared = { prefer, files, prefix, v3Prefix, classOnly, problems, themePaths, sizes, varOnly, tailwindV3, variables };
   if (settings?.designsnitch?.palette !== "tailwind") {
     return { colors: project.colors, themed: project.themed, paletteNames: new Set(), ...shared };
   }
@@ -136,9 +137,10 @@ function readProjectTokens(file, root, exclude, m) {
   // import 된 파일의 선언이 먼저 오도록 뒤집어 합친다. 순서는 결과에 영향을 주지 않지만 읽기 쉽다.
   const allCss = sources.map(([, css]) => css).reverse().join("\n");
   const parsed = parseColorTokenData(allCss, exclude);
-  const { classOnly, problems, paths, required } = addConfigColors(parsed, configFiles, exclude, m);
+  const { classOnly, problems, paths, required, configPrefix } = addConfigColors(parsed, configFiles, exclude, m);
   // theme() 은 Tailwind v3 의 CSS 에서 쓰는 방법이다. v4 에서는 권하지 않는 함수라 후보로 내지 않는다.
   const tailwindV3 = usesV3Directives || isConfig;
+  const v3Prefix = tailwindV3 ? configPrefix : "";
   const themePaths = tailwindV3 ? paths : new Map();
   // 기준으로 적은 설정을 못 읽으면 판정할 것이 없다. @config 로 딸려 온 설정이면 알리기만 하고 계속한다.
   if (isConfig && problems.length > 0) throw new Error(problems[0]);
@@ -153,7 +155,7 @@ function readProjectTokens(file, root, exclude, m) {
       for (const item of list) if (!item.theme) parsed.varOnly.add(item.name);
     }
   }
-  const tokens = { ...parsed, files, prefix, classOnly, problems, themePaths, tailwindV3, sizes };
+  const tokens = { ...parsed, files, prefix, v3Prefix, classOnly, problems, themePaths, tailwindV3, sizes };
   cache.set(key, { deps: deps.map((dep) => [dep, mtimeOf(dep)]), tokens });
   return tokens;
 }
@@ -170,6 +172,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
   const problems = [];
   const paths = new Map();
   const required = [];
+  let configPrefix = "";
   const excluded = (name) => exclude.some((p) => (p.endsWith("*") ? name.startsWith(p.slice(0, -1)) : name === p));
   for (const file of configFiles) {
     let config;
@@ -180,6 +183,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
       continue;
     }
     required.push(...config.files);
+    configPrefix = config.prefix;
     if (config.replacesPalette) parsed.resets.push("--color-*");
     for (const [name, color] of config.colors) {
       if (parsed.names.has(name) || excluded(name)) continue;
@@ -189,7 +193,7 @@ function addConfigColors(parsed, configFiles, exclude, m) {
       parsed.colors.set(color, [...(parsed.colors.get(color) ?? []), name]);
     }
   }
-  return { classOnly, problems, paths, required };
+  return { classOnly, problems, paths, required, configPrefix };
 }
 
 function mtimeOf(file) {

@@ -50,7 +50,7 @@ export default {
 
     function report(found, { loc, range, classContext }, tokenNames, candidates, opacity, varOnly = false) {
       const messageId = colorReason({
-        utility: found.utility, classContext, candidates, opacity, varOnly, data: found.kind === "data",
+        utility: found.utility, v3Prefix: tokens.v3Prefix, classContext, candidates, opacity, varOnly, data: found.kind === "data",
         themed: tokenNames.some((name) => themed.has(name)),
       });
       context.report({
@@ -73,7 +73,7 @@ export default {
         if (names.length === 0) return;
         // @theme 밖에만 선언된 토큰은 그 이름의 클래스가 없다.
         const classable = classableTokens(names, tokens, found.utility, opacity);
-        const tokenNames = selectColorTokens(classable.names, prefer, utilityColorPrefixes(found.utility));
+        const tokenNames = selectColorTokens(classable.names, prefer, utilityColorPrefixes(found.utility, tokens.v3Prefix));
         const candidates = tokenNames.map(classable.toClass).filter((candidate) => candidate !== null);
         report(found, where, tokenNames, candidates, opacity, classable.varOnly);
       }),

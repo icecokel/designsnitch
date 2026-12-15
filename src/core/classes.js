@@ -49,6 +49,11 @@ export function findPaletteClasses(text) {
   }));
 }
 
+// v3 접두어는 variant 다음에 붙는다. 설정과 다른 접두어는 색 유틸리티로 추측하지 않는다.
+export function stripV3Prefix(name, prefix = "") {
+  return name.startsWith(prefix) ? name.slice(prefix.length) : "";
+}
+
 // 토큰 이름만으로도 색 이외의 속성을 바꾸거나 다른 유틸리티와 겹치는 경우다.
 const CONFLICTS = [
   /-(?:inherit|current|transparent)$/,

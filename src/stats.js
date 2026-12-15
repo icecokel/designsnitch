@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import postcss from "postcss";
 import { replacementNames } from "./config.js";
-import { findArbitraryColors, hasClassConflict, isColorUtility } from "./core/classes.js";
+import { findArbitraryColors, hasClassConflict, isColorUtility, stripV3Prefix } from "./core/classes.js";
 import { colorLabel, findColorValues, isColorProperty } from "./core/color.js";
 import { findCssColors } from "./core/css.js";
 import { tokenVar } from "./core/tokens.js";
@@ -41,7 +41,9 @@ function colorCounter(tokens) {
   function countClasses(text) {
     for (const word of text.split(/\s+/)) {
       if (tokens.prefix && !word.startsWith(tokens.prefix + ":")) continue;
-      const base = word.replace(/^(?:[^\s:[(]+:)+/, "").replace(/^!|!$/g, "");
+      const utility = word.replace(/^(?:[^\s:[(]+:)+/, "").replace(/^!|!$/g, "");
+      const base = stripV3Prefix(utility, tokens.v3Prefix);
+      if (!base) continue;
       const [raw] = findArbitraryColors(base);
       if (raw?.index === 0 && isColorUtility(raw.utility)) {
         addDirect(raw.value);

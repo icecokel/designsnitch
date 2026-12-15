@@ -135,8 +135,10 @@ export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd,
     const file = path.relative(cwd, result.filePath).split(path.sep).join("/");
     return result.messages
       .filter(isOurs)
-      .map((message) => toViolation(file, result.source, message,
-        componentMatches.get(`${result.filePath}:${message.line}:${message.column}`)));
+      .map((message) => {
+        const names = componentMatches.get(`${result.filePath}:${message.line}:${message.column}`);
+        return toViolation(file, result.source, message, names, tokens.v3Prefix);
+      });
   });
   const cssViolations = cssFiles.flatMap((file) => {
     const source = fs.readFileSync(path.resolve(cwd, file), "utf8");
@@ -202,7 +204,7 @@ function checkCss(file, source, tokens, m, options) {
     .map(({ value, prop, utility, text, disabled, ...location }) => {
       // @apply 의 클래스는 JS 의 클래스처럼 토큰 클래스로, 선언의 값은 var(--토큰) 으로 바꾼다.
       const found = text ?? value;
-      const prefixes = utility ? utilityColorPrefixes(utility) : cssColorPrefixes(prop);
+      const prefixes = utility ? utilityColorPrefixes(utility, tokens.v3Prefix) : cssColorPrefixes(prop);
       const { names: known, opacity } = lookupColor(tokens.colors, value);
       // CSS 변수가 없는 토큰도 Tailwind v3 의 CSS 에서는 theme() 으로 같은 값을 쓸 수 있다.
       const viaTheme = (name) => tokens.classOnly.has(name) && tokens.themePaths.has(name);
@@ -248,7 +250,7 @@ function checkCss(file, source, tokens, m, options) {
       const candidates = tokenNames.map(toCandidate).filter((candidate) => candidate !== null);
       const recommendedToken = recommendColorCandidate(tokenNames, prefixes);
       const messageId = colorReason({
-        utility, candidates, opacity, varOnly: classable?.varOnly,
+        utility, v3Prefix: tokens.v3Prefix, candidates, opacity, varOnly: classable?.varOnly,
         themed: tokenNames.some((name) => tokens.themed.has(name)),
       });
       return {
@@ -443,7 +445,7 @@ function isOurs(message) {
   return message.fatal || message.ruleId?.startsWith(RULE_PREFIX);
 }
 
-function toViolation(file, source, message, componentNames) {
+function toViolation(file, source, message, componentNames, v3Prefix) {
   const rule = message.ruleId ? message.ruleId.slice(RULE_PREFIX.length) : "parse-error";
   const endLine = message.endLine ?? message.line;
   const endColumn = message.endColumn ?? message.column;
@@ -461,7 +463,7 @@ function toViolation(file, source, message, componentNames) {
   let recommended = null;
   const color = rule === "color-use-token" && findArbitraryColors(found)[0];
   if (color) {
-    const prefixes = utilityColorPrefixes(color.utility).map((prefix) => tokenToClass(color.utility, prefix));
+    const prefixes = utilityColorPrefixes(color.utility, v3Prefix).map((prefix) => tokenToClass(color.utility, prefix));
     recommended = recommendColorCandidate(candidates, prefixes);
   }
 
