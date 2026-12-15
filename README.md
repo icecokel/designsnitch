@@ -392,6 +392,8 @@ Tokens are also read from where Tailwind itself reads them.
 
 A v3 project keeps its colors in `tailwind.config.js`, and its CSS starts with `@tailwind base`. Point `tokens` at the CSS file as usual: when it uses `@tailwind`, the `tailwind.config.js` (or `.cjs`, `.mjs`, `.ts`) next to `designsnitch.config.json` is read. You can also point `tokens` straight at the config file. `"palette": "tailwind"` reads the v3 palette from `tailwindcss/colors`.
 
+With `prefix: "tw-"`, `check --fix` and ESLint preserve the prefix and variants. For example, `hover:tw-text-[#123456]` becomes `hover:tw-text-brand` for a matching brand token. `stats` counts both forms. Classes with a missing or mismatched prefix stay out of automatic fixes and class usage counts.
+
 v3 makes no CSS variables for its colors, so there is no `var()` to point at. What you get instead depends on where the color is written.
 
 | Where the color is | Candidate |

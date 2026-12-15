@@ -8,7 +8,7 @@ import { normalizeColor } from "../core/color.js";
  * - 이 색들은 클래스(bg-brand-500)로만 쓸 수 있다. Tailwind 가 CSS 변수를 만들지 않기 때문이다.
  * 설정 파일을 실행하므로, 그 파일이 require 하는 것이 설치되어 있어야 한다.
  * @param {string} file 설정 파일의 절대 경로
- * @returns {{ colors: Map<string, string>, paths: Map<string, string[]>, replacesPalette: boolean, files: string[] }}
+ * @returns {{ colors: Map<string, string>, paths: Map<string, string[]>, replacesPalette: boolean, prefix: string, files: string[] }}
  *   files 는 설정이 require 한 프로젝트 안의 파일(프리셋 등)
  *   colors 는 토큰 이름(--color-brand-500) → 비교용 색 표기, paths 는 토큰 이름 → 설정의 키 경로(["brand", "500"])
  * @throws 설정을 불러오지 못했을 때
@@ -28,7 +28,7 @@ export function loadConfigColors(file) {
     // tailwindcss/colors 를 쓰지 않는 설정이면 없어도 된다.
   }
 
-  const result = { colors: new Map(), paths: new Map(), replacesPalette: false, files: localModules(require.cache[resolved]) };
+  const result = { colors: new Map(), paths: new Map(), replacesPalette: false, prefix: "", files: localModules(require.cache[resolved]) };
   collect(loaded?.default ?? loaded, palette, result);
   return result;
 }
@@ -50,6 +50,9 @@ function localModules(root) {
 function collect(config, palette, result) {
   if (!config || typeof config !== "object") return;
   for (const preset of Array.isArray(config.presets) ? config.presets : []) collect(preset?.default ?? preset, palette, result);
+
+  // 프리셋을 먼저 읽고 프로젝트가 직접 적은 접두어를 우선한다.
+  if (typeof config.prefix === "string") result.prefix = config.prefix;
 
   const section = (value) => {
     if (typeof value !== "function") return value;

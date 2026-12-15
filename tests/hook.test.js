@@ -378,3 +378,17 @@ describe("세션이 시작될 때 이미 있던 위반", () => {
     expect(await hook(cwd, { hookEventName: "Stop", sessionId })).toEqual(pass);
   });
 });
+
+it("Stop은 v3 접두어가 있는 새 색 오류를 자동 수정할 때까지 막는다", async () => {
+  const cwd = repoWithChanges({
+    "designsnitch.config.json": '{"tokens":"tailwind.config.js"}',
+    "tailwind.config.js": 'module.exports = { prefix: "tw-", theme: { extend: { colors: { brand: "#123456" } } } };',
+    "a.jsx": "<p />",
+  }, { "a.jsx": '<p className="hover:tw-text-[#123456]" />' });
+  const stop = { hook_event_name: "Stop" };
+  const result = await hook(cwd, stop);
+  expect(result.exitCode).toBe(2);
+  expect(result.stderr).toContain("tw-text-brand");
+  await run(["check", "--fix"], { cwd, stdout: { write() {} }, stderr: { write() {} } });
+  expect((await hook(cwd, stop)).exitCode).toBe(0);
+});
