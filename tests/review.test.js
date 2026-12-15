@@ -65,3 +65,16 @@ it("restricts a choice to the reviewed paths and candidate", async () => {
   expect((await review(cwd, "a.tsx", ...select, "--apply", plan.approval)).applied).toBe(6);
   expect(fs.readFileSync(path.join(cwd, "b.jsx"), "utf8")).toContain("#aabbcc");
 });
+
+it("can review radius tokens in a project without color tokens", async () => {
+  const cwd = tempProject({
+    "designsnitch.config.json": '{"tokens":"theme.css"}',
+    "theme.css": "@theme { --radius-small:8px; --radius-card:8px }",
+    "a.tsx": '<p className="rounded-[8px]" />',
+  });
+  const args = ["--select", "decision-1=rounded-card"];
+  const preview = await review(cwd, ...args);
+  expect(preview.approval).toBeTruthy();
+  expect((await review(cwd, ...args, "--apply", preview.approval)).applied).toBe(1);
+  expect(fs.readFileSync(path.join(cwd, "a.tsx"), "utf8")).toContain("rounded-card");
+});
