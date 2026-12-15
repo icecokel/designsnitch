@@ -106,6 +106,7 @@ const en = {
     `"components.replaces.${tag}" in the config file must be a component name, an array of names, or an object with a "component" field: ${file}`,
   configBadReplaceComponent: ({ tag, file }) =>
     `"components.replaces.${tag}.component" in the config file must be a component name or a non-empty array of names: ${file}`,
+  configBadChildren: ({ tag, file }) => `"components.replaces.${tag}.children" must be "icon-only" or "other". (${file})`,
   configBadWhen: ({ tag, file }) =>
     `"components.replaces.${tag}.when" in the config file must be an object mapping attributes to allowed values: ${file}`,
   configBadWhenValues: ({ tag, attribute, file }) =>
@@ -300,6 +301,7 @@ const ko = {
     `설정 파일의 "components.replaces.${tag}"는 컴포넌트 이름, 이름의 배열 또는 "component" 필드가 있는 객체여야 합니다: ${file}`,
   configBadReplaceComponent: ({ tag, file }) =>
     `설정 파일의 "components.replaces.${tag}.component"는 컴포넌트 이름 또는 이름이 하나 이상 담긴 배열이어야 합니다: ${file}`,
+  configBadChildren: ({ tag, file }) => `"components.replaces.${tag}.children" 값은 "icon-only" 또는 "other"여야 합니다. (${file})`,
   configBadWhen: ({ tag, file }) =>
     `설정 파일의 "components.replaces.${tag}.when"은 속성별 허용 값을 지정하는 객체여야 합니다: ${file}`,
   configBadWhenValues: ({ tag, attribute, file }) =>

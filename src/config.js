@@ -12,7 +12,8 @@ const EXAMPLE = `{
   }
 }`;
 
-/** @typedef {string | string[] | { component: string | string[], when?: Record<string, (string | null)[]> }} Replacement */
+/** @typedef {string | { component: string | string[], when?: Record<string, (string | null)[]>, children?: "icon-only" | "other" }} Option */
+/** @typedef {Option | Option[]} Replacement */
 /** @typedef {string | { file: string, exclude?: string[], prefer?: string[] }} TokenSettings */
 
 /** @param {TokenSettings} tokens */
@@ -36,10 +37,8 @@ function isPatternList(values, pattern) {
 
 /** @param {Replacement} [replacement] */
 export function replacementNames(replacement) {
-  const component = typeof replacement === "string" || Array.isArray(replacement)
-    ? replacement
-    : replacement?.component;
-  return [component ?? []].flat();
+  const options = Array.isArray(replacement) ? replacement : [replacement];
+  return [...new Set(options.flatMap((entry) => typeof entry === "string" ? entry : entry?.component ?? []))];
 }
 
 /**
@@ -82,17 +81,25 @@ function validateComponents(components, file, m) {
     throw new Error(m.configNoReplaces({ file }));
   }
   for (const [tag, value] of Object.entries(components.replaces)) {
-    const conditional = isRecord(value);
-    const names = replacementNames(value);
-    if (names.length === 0 || names.some((name) => typeof name !== "string" || name === "")) {
-      throw new Error(conditional ? m.configBadReplaceComponent({ tag, file }) : m.configBadReplace({ tag, file }));
-    }
-
-    if (!conditional || value.when === undefined) continue;
-    if (!isRecord(value.when)) throw new Error(m.configBadWhen({ tag, file }));
-    for (const [attribute, allowed] of Object.entries(value.when)) {
-      if (!Array.isArray(allowed) || allowed.some((entry) => entry !== null && typeof entry !== "string")) {
-        throw new Error(m.configBadWhenValues({ tag, attribute, file }));
+    const options = Array.isArray(value) ? value : [value];
+    if (!options.length) throw new Error(m.configBadReplace({ tag, file }));
+    for (const [index, option] of options.entries()) {
+      const field = Array.isArray(value) ? `${tag}[${index}]` : tag;
+      if (typeof option === "string" && option) continue;
+      if (!isRecord(option)) throw new Error(m.configBadReplace({ tag: field, file }));
+      const names = Array.isArray(option.component) ? option.component : [option.component];
+      if (!names.length || names.some((name) => typeof name !== "string" || !name)) {
+        throw new Error(m.configBadReplaceComponent({ tag: field, file }));
+      }
+      if (option.children !== undefined && !["icon-only", "other"].includes(option.children)) {
+        throw new Error(m.configBadChildren({ tag: field, file }));
+      }
+      if (option.when === undefined) continue;
+      if (!isRecord(option.when)) throw new Error(m.configBadWhen({ tag: field, file }));
+      for (const [attribute, allowed] of Object.entries(option.when)) {
+        if (!Array.isArray(allowed) || allowed.some((entry) => entry !== null && typeof entry !== "string")) {
+          throw new Error(m.configBadWhenValues({ tag: field, attribute, file }));
+        }
       }
     }
   }
