@@ -37,7 +37,7 @@ export function unknownHint(tokens, value, utility) {
       ? classableTokens(near.names, tokens, utility, null)
       : {
           names: near.names.filter((name) => !tokens.classOnly?.has(name)),
-          toClass: (name) => tokenValue(name, tokens.prefix, null),
+          toClass: (name) => tokenValue(name, tokens, null),
         };
     for (const name of usable.names) {
       const candidate = usable.toClass(name);

@@ -58,10 +58,10 @@ ruleTester.run("color-use-token", rule, {
     {
       name: "템플릿 리터럴",
       code: "const c = `bg-[#3B82F6] ${extra}`;",
-      output: "const c = `bg-primary-500 ${extra}`;",
+      output: null,
       errors: [
         {
-          messageId: "useToken",
+          messageId: "useTokenContext",
           line: 1,
           column: 12,
           endColumn: 24,

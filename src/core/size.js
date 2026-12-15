@@ -1,4 +1,5 @@
 import postcss from "postcss";
+import { hasClassConflict } from "./classes.js";
 import { isInTheme } from "./tokens.js";
 
 /**
@@ -162,7 +163,7 @@ function isGlobal(decl) {
 
 /**
  * @typedef {object} SizeTokens
- * @property {Map<number, { name: string, text: string, theme: boolean }[]>} byPx px 로 환산한 값 → 그 값의 토큰들
+ * @property {Map<number, { name: string, text: string, theme: boolean, themed: boolean }[]>} byPx px 로 환산한 값 → 그 값의 토큰들
  * @property {number} count 토큰 수
  */
 
@@ -177,8 +178,12 @@ export function parseSizeTokens(css) {
   /** @type {Map<string, Set<string>>} 이름 → 전역에서 선언된 값들 */
   const declared = new Map();
   const themeNames = new Set();
+  const scoped = new Map();
   postcss.parse(css).walkDecls(/^--(radius|text)-/, (decl) => {
-    if (!isGlobal(decl)) return;
+    if (!isGlobal(decl)) {
+      scoped.set(decl.prop, (scoped.get(decl.prop) ?? new Set()).add(decl.value.trim()));
+      return;
+    }
     declared.set(decl.prop, (declared.get(decl.prop) ?? new Set()).add(decl.value.trim()));
     if (isInTheme(decl)) themeNames.add(decl.prop);
   });
@@ -191,7 +196,8 @@ export function parseSizeTokens(css) {
     if (!length) continue;
     const list = tokens[kind].byPx.get(length.px) ?? [];
     // @theme 밖의 변수는 var() 로는 쓸 수 있어도 rounded-card 같은 클래스는 없다.
-    list.push({ name, text: length.text, theme: themeNames.has(name) });
+    const themed = [...(scoped.get(name) ?? [])].some((value) => parseLength(value)?.text !== length.text);
+    list.push({ name, text: length.text, theme: themeNames.has(name), themed });
     tokens[kind].byPx.set(length.px, list);
     tokens[kind].count += 1;
   }
@@ -215,7 +221,7 @@ export { CLASS_ROOT };
  * @param {SizeTokens} tokens
  * @param {string} value 예: "8px"
  * @param {boolean} asClass 클래스로 쓴 값인지. 아니면 선언이나 스타일의 값이다
- * @returns {null | { names: string[], messageId: "unknown" | "useToken" | "useTokenUnit" | "useTokenLineHeight" | "useTokenVarOnly", varOnly?: boolean }}
+ * @returns {null | { names: string[], messageId: "unknown" | "useToken" | "useTokenUnit" | "useTokenLineHeight" | "useTokenVarOnly" | "useTokenThemed" | "useTokenConflict", varOnly?: boolean }}
  *   토큰이 하나도 없는 종류면 null (기준이 없으니 판정하지 않는다).
  *   useToken: 같은 단위의 같은 값이라 바꿔도 화면이 같다.
  *   useTokenUnit: px 와 rem 을 환산해야 같다. 브라우저의 글자 크기 설정에 따라 달라질 수 있다.
@@ -236,6 +242,10 @@ export function matchSize(kind, tokens, value, asClass) {
   const pool = asClass ? classable : matches;
   const sameUnit = pool.filter((token) => token.text === length.text);
   const names = (sameUnit.length > 0 ? sameUnit : pool).map((token) => token.name);
+  if (pool.some((item) => names.includes(item.name) && item.themed)) return { names, messageId: "useTokenThemed" };
+  if (asClass && hasClassConflict(names.map((name) => sizeTokenClass(kind, CLASS_ROOT[kind], name)))) {
+    return { names, messageId: "useTokenConflict" };
+  }
   if (kind === "fontSize" && asClass) return { names, messageId: "useTokenLineHeight" };
   return { names, messageId: sameUnit.length > 0 ? "useToken" : "useTokenUnit" };
 }

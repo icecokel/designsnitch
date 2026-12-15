@@ -14,6 +14,7 @@ export function visitStrings(context, find, onFound) {
       const start = node.range[0] + found.index;
       const end = start + found.text.length;
       onFound(found, {
+        classContext: isClassContext(node),
         loc: { start: sourceCode.getLocFromIndex(start), end: sourceCode.getLocFromIndex(end) },
         range: [start, end],
       });
@@ -26,4 +27,36 @@ export function visitStrings(context, find, onFound) {
     },
     TemplateElement: check,
   };
+}
+
+// 모든 문자열은 검사하되 클래스 용도를 아는 자리에서만 자동 수정한다.
+export function isClassContext(node) {
+  for (let current = node; current?.parent; current = current.parent) {
+    const parent = current.parent;
+    switch (parent.type) {
+      case "JSXAttribute":
+        return ["class", "className"].includes(parent.name.name);
+      case "CallExpression":
+        return ["cn", "clsx", "cva", "classNames", "twMerge"].includes(parent.callee.name);
+      case "ConditionalExpression":
+        if (parent.test === current) return false;
+        break;
+      case "LogicalExpression":
+        if (parent.operator === "&&" && parent.left === current) return false;
+        break;
+      case "Property":
+        if (parent.computed || parent.key === current) return false;
+        break;
+      case "TemplateLiteral":
+      case "JSXExpressionContainer":
+      case "ArrayExpression":
+      case "ObjectExpression":
+      case "TSAsExpression":
+      case "TSSatisfiesExpression":
+        break;
+      default:
+        return false;
+    }
+  }
+  return false;
 }

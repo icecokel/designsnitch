@@ -48,3 +48,24 @@ export function findPaletteClasses(text) {
     name: match[2],
   }));
 }
+
+// 토큰 이름만으로도 색 이외의 속성을 바꾸거나 다른 유틸리티와 겹치는 경우다.
+const CONFLICTS = [
+  /^bg-(?:none|auto|cover|contain|fixed|local|scroll|repeat.*|no-repeat|clip-.+|origin-.+|blend-.+|(?:top|bottom|left|right|center)(?:-.+)?|(?:gradient|linear|radial|conic)(?:-.+)?)$/,
+  /^text-(?:left|right|center|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-.+)?|xs|sm|base|lg|(?:\d+)?xl)$/,
+  /^(?:border|divide|outline)-(?:solid|dashed|dotted|double|hidden|none|collapse|separate|spacing-.+)$/,
+  /^(?:shadow|inset-shadow|drop-shadow|text-shadow)-(?:none|2xs|xs|sm|md|lg|xl|2xl|inner)$/,
+  /^(?:ring-inset|fill-none|stroke-none|decoration-(?:solid|double|dotted|dashed|wavy|auto|from-font))$/,
+  /^(?:border(?:-[trblxyse])?|ring(?:-offset)?|outline|stroke|divide|decoration)-\d+$/,
+  /^rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?-(?:none|full)$/,
+  /^(?:border|rounded)-(?:[trblxyse]|[tb][lr]|[se][se])$/,
+];
+
+export function hasClassConflict(candidates) {
+  return candidates.some((candidate) => CONFLICTS.some((re) => re.test(candidate.split("/")[0])));
+}
+
+const COLOR_CLASS = new RegExp(`^(?:${COLOR_UTILITY}|inset-ring|inset-shadow|text-shadow|drop-shadow)$`);
+export function isColorUtility(utility) {
+  return COLOR_CLASS.test(utility);
+}

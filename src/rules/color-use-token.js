@@ -1,4 +1,4 @@
-import { isSafeColorReplace } from "../core/action.js";
+import { colorReason, isSafeColorReplace } from "../core/action.js";
 import { findArbitraryColors } from "../core/classes.js";
 import {
   cssColorPrefixes,
@@ -23,7 +23,7 @@ export default {
     hasSuggestions: true,
     schema: [],
     messages: {
-      useToken: TEXT,
+      useToken: TEXT, useTokenConflict: TEXT, useTokenContext: TEXT,
       useTokenThemed: TEXT,
       useTokenAlpha: TEXT,
       useTokenData: TEXT,
@@ -48,17 +48,11 @@ export default {
     const m = ruleMessages(context);
     const { colors, themed, prefer, classOnly } = tokens;
 
-    function report(found, { loc, range }, tokenNames, candidates, opacity, varOnly = false) {
-      const messageId =
-        opacity !== null
-          ? "useTokenAlpha"
-          : varOnly
-            ? "useTokenVarOnly"
-          : found.kind === "data"
-            ? "useTokenData"
-            : tokenNames.some((name) => themed.has(name))
-              ? "useTokenThemed"
-              : "useToken";
+    function report(found, { loc, range, classContext }, tokenNames, candidates, opacity, varOnly = false) {
+      const messageId = colorReason({
+        utility: found.utility, classContext, candidates, opacity, varOnly, data: found.kind === "data",
+        themed: tokenNames.some((name) => themed.has(name)),
+      });
       context.report({
         loc,
         messageId,
@@ -95,7 +89,7 @@ export default {
           return;
         }
         const tokenNames = selectColorTokens(names, prefer, cssColorPrefixes(found.property));
-        report(found, where, tokenNames, tokenNames.map((name) => tokenValue(name, tokens.prefix, opacity)), opacity);
+        report(found, where, tokenNames, tokenNames.map((name) => tokenValue(name, tokens, opacity)), opacity);
       }),
     );
   },

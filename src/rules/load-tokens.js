@@ -147,6 +147,12 @@ function readProjectTokens(file, root, exclude, m) {
   const files = new Set(deps.filter((dep) => fs.existsSync(dep)).map((dep) => fs.realpathSync(dep)));
   // 크기 토큰은 Tailwind v4 의 @theme 에서만 읽는다.
   const sizes = parseSizeTokens(tailwindV3 ? "" : allCss);
+  // prefix(tw) 는 @theme 변수에만 적용된다. :root 의 사용자 정의 속성은 그대로 둔다.
+  for (const kind of Object.values(sizes)) {
+    for (const list of kind.byPx.values()) {
+      for (const item of list) if (!item.theme) parsed.varOnly.add(item.name);
+    }
+  }
   const tokens = { ...parsed, files, prefix, classOnly, problems, themePaths, tailwindV3, sizes };
   cache.set(key, { deps: deps.map((dep) => [dep, mtimeOf(dep)]), tokens });
   return tokens;
