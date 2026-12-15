@@ -2,7 +2,7 @@ import { isVisibleColor } from "./color.js";
 
 // 예: bg-[#3B82F6], ring-offset-[#fff], text-[rgb(59,130,246)], bg-[oklch(62.3%_0.214_259.815)], bg-[white], bg-[color:#3B82F6]
 const ARBITRARY_COLOR =
-  /(?<![\w-])([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-\[(?:color:)?(#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch|hwb|lab|lch|oklab|color)\([^()[\]\s]*\)|[a-z]+)\]/gi;
+  /(?<![\w-])([a-z][a-z0-9]*(?:-[a-z0-9]+)*)-\[(?:color:)?(#[0-9a-f]{3,8}|(?:rgba?|hsla?|oklch|hwb|lab|lch|oklab|color)\([^()[\]\s]*\)|[a-z]+)\](?![\w-])/gi;
 
 /**
  * 문자열에서 색을 임의 값으로 쓴 Tailwind 클래스를 찾는다.
@@ -51,6 +51,7 @@ export function findPaletteClasses(text) {
 
 // 토큰 이름만으로도 색 이외의 속성을 바꾸거나 다른 유틸리티와 겹치는 경우다.
 const CONFLICTS = [
+  /-(?:inherit|current|transparent)$/,
   /^bg-(?:none|auto|cover|contain|fixed|local|scroll|repeat.*|no-repeat|clip-.+|origin-.+|blend-.+|(?:top|bottom|left|right|center)(?:-.+)?|(?:gradient|linear|radial|conic)(?:-.+)?)$/,
   /^text-(?:left|right|center|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|shadow(?:-.+)?|xs|sm|base|lg|(?:\d+)?xl)$/,
   /^(?:border|divide|outline)-(?:solid|dashed|dotted|double|hidden|none|collapse|separate|spacing-.+)$/,

@@ -3,7 +3,7 @@
  * @template {{ index: number, text: string }} T
  * @param {import("eslint").Rule.RuleContext} context
  * @param {(text: string) => T[]} find
- * @param {(found: T, where: { loc: import("estree").SourceLocation, range: [number, number] }) => void} onFound
+ * @param {(found: T, where: { loc: import("estree").SourceLocation, range: [number, number], classContext: boolean }) => void} onFound
  */
 export function visitStrings(context, find, onFound) {
   const { sourceCode } = context;

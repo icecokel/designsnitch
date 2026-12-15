@@ -42,7 +42,7 @@ export function findLengths(text) {
 
 const SPACING_UTILITY = "p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]";
 const ARBITRARY_SIZE = new RegExp(
-  `(?<![\\w-])(-?)(rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?|text|${SPACING_UTILITY})-\\[(?:length:)?(\\d*\\.?\\d+(?:px|rem))\\]`,
+  `(?<![\\w-])(-?)(rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?|text|${SPACING_UTILITY})-\\[(?:length:)?(\\d*\\.?\\d+(?:px|rem))\\](?![\\w-])`,
   "g",
 );
 
@@ -243,9 +243,9 @@ export function matchSize(kind, tokens, value, asClass) {
   const sameUnit = pool.filter((token) => token.text === length.text);
   const names = (sameUnit.length > 0 ? sameUnit : pool).map((token) => token.name);
   if (pool.some((item) => names.includes(item.name) && item.themed)) return { names, messageId: "useTokenThemed" };
+  if (kind === "fontSize" && asClass) return { names, messageId: "useTokenLineHeight" };
   if (asClass && hasClassConflict(names.map((name) => sizeTokenClass(kind, CLASS_ROOT[kind], name)))) {
     return { names, messageId: "useTokenConflict" };
   }
-  if (kind === "fontSize" && asClass) return { names, messageId: "useTokenLineHeight" };
   return { names, messageId: sameUnit.length > 0 ? "useToken" : "useTokenUnit" };
 }

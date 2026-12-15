@@ -66,3 +66,11 @@ it("does not rewrite data, even if a string resembles a utility", async () => {
     "",
   );
 });
+
+it("leaves special color names and embedded utility fragments unchanged", async () => {
+  await fix(
+    "@theme { --color-current:#123456; --color-brand:#abcdef; --radius-card:8px }",
+    '<p className="text-[#123456] bg-[#abcdef]-suffix rounded-[8px]-extra" />',
+    ".box { @apply text-[#123456]; }",
+  );
+});

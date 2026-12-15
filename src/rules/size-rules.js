@@ -32,7 +32,10 @@ export function createSizeRule(kind, mode) {
       },
       ...(isUseToken ? { fixable: "code", hasSuggestions: true } : {}),
       schema: [],
-      messages: { useToken: TEXT, useTokenThemed: TEXT, useTokenConflict: TEXT, useTokenContext: TEXT, useTokenUnit: TEXT, useTokenLineHeight: TEXT, useTokenVarOnly: TEXT, unknown: TEXT, replace: TEXT },
+      messages: {
+        useToken: TEXT, useTokenThemed: TEXT, useTokenConflict: TEXT, useTokenContext: TEXT,
+        useTokenUnit: TEXT, useTokenLineHeight: TEXT, useTokenVarOnly: TEXT, unknown: TEXT, replace: TEXT,
+      },
     },
     create(context) {
       let tokens;
@@ -50,7 +53,7 @@ export function createSizeRule(kind, mode) {
       /**
        * @param {string} found 보고할 글자. 예: rounded-[8px], 8px, 8
        * @param {string} value 길이. 예: 8px
-       * @param {{ loc: any, range: [number, number] }} where
+       * @param {{ loc: any, range: [number, number], classContext?: boolean }} where
        * @param {(name: string) => string} toCandidate
        * @param {boolean} asClass
        */
