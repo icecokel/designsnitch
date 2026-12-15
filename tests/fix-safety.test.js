@@ -74,3 +74,12 @@ it("leaves special color names and embedded utility fragments unchanged", async 
     ".box { @apply text-[#123456]; }",
   );
 });
+
+it("fixes classes passed to tv and cx, including variants and slots", async () => {
+  await fix(
+    "@theme { --color-brand:#123456; --radius-card:8px }",
+    'const card = tv({ base: "bg-[#123456]", slots: { title: ["rounded-[8px]"] }, variants: { tone: { on: "hover:text-[#123456]" } } }); const a = cx("p-1", on && "bg-[#123456]");',
+    "",
+    'const card = tv({ base: "bg-brand", slots: { title: ["rounded-card"] }, variants: { tone: { on: "hover:text-brand" } } }); const a = cx("p-1", on && "bg-brand");',
+  );
+});

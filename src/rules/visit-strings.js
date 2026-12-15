@@ -37,7 +37,7 @@ export function isClassContext(node) {
       case "JSXAttribute":
         return ["class", "className"].includes(parent.name.name);
       case "CallExpression":
-        return ["cn", "clsx", "cva", "classNames", "twMerge"].includes(parent.callee.name);
+        return ["cn", "cx", "clsx", "cva", "tv", "classNames", "twMerge"].includes(parent.callee.name);
       case "ConditionalExpression":
         if (parent.test === current) return false;
         break;
