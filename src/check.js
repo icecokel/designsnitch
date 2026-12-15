@@ -24,6 +24,7 @@ import { splitPaths } from "./files.js";
 import plugin from "./index.js";
 import { messages, resolveLang } from "./messages.js";
 import { loadTokens } from "./rules/load-tokens.js";
+import { createComponentRule } from "./rules/use-ds-component.js";
 import uncheckedColors from "./rules/unchecked-colors.js";
 
 const RULE_PREFIX = "designsnitch/";
@@ -106,10 +107,15 @@ export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd 
 
   // JS, TS 는 ESLint 로 규칙을 실행하고, CSS 는 직접 읽는다.
   const recommended = plugin.configs.recommended;
+  const componentMatches = new Map();
+  const componentRule = createComponentRule((file, { line, column }, names) => {
+    componentMatches.set(`${file}:${line}:${column + 1}`, names);
+  });
+  const cliPlugin = { ...plugin, rules: { ...plugin.rules, "use-ds-component": componentRule } };
   const eslint = createEngine({
     cwd,
     config: {
-      plugins: { ...recommended.plugins, "designsnitch-internal": internalPlugin },
+      plugins: { designsnitch: cliPlugin, "designsnitch-internal": internalPlugin },
       rules: { ...recommended.rules, [UNCHECKED_RULE]: "warn" },
       settings,
     },
@@ -126,7 +132,8 @@ export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd 
     const file = path.relative(cwd, result.filePath).split(path.sep).join("/");
     return result.messages
       .filter(isOurs)
-      .map((message) => toViolation(file, result.source, message, config));
+      .map((message) => toViolation(file, result.source, message,
+        componentMatches.get(`${result.filePath}:${message.line}:${message.column}`)));
   });
   const cssViolations = cssFiles.flatMap((file) => {
     const source = fs.readFileSync(path.resolve(cwd, file), "utf8");
@@ -343,7 +350,7 @@ function groupDecisions(violations) {
     const { rule, candidates, recommended, messageId, file, line, column } = violation;
     const subject = decisionSubject(violation);
     // 역할 때문에 순서만 다른 후보는 같은 질문으로 묶는다.
-    const key = JSON.stringify([rule, subject, [...candidates].sort()]);
+    const key = JSON.stringify([rule, subject, [...candidates].sort(), messageId === "useComponentAsk"]);
     let decision = byQuestion.get(key);
     if (!decision) {
       decision = { rule, subject, uses: 0, files: new Set(), locations: [], candidates, recommended, reasons: new Set() };
@@ -429,7 +436,7 @@ function isOurs(message) {
   return message.fatal || message.ruleId?.startsWith(RULE_PREFIX);
 }
 
-function toViolation(file, source, message, config) {
+function toViolation(file, source, message, componentNames) {
   const rule = message.ruleId ? message.ruleId.slice(RULE_PREFIX.length) : "parse-error";
   const endLine = message.endLine ?? message.line;
   const endColumn = message.endColumn ?? message.column;
@@ -441,7 +448,7 @@ function toViolation(file, source, message, config) {
   let candidates = (message.suggestions ?? []).map((suggestion) => suggestion.fix.text);
   if (rule === "use-ds-component") {
     // 컴포넌트는 import 까지 바꿔야 해서 제안(자동 교체)이 없다. 설정에서 후보를 찾는다.
-    candidates = replacementNames(config.components?.replaces?.[found]);
+    candidates = componentNames ?? [];
   }
 
   let recommended = null;
