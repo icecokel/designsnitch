@@ -10,12 +10,20 @@ import { runHook } from "./hook.js";
 import { AGENT_CHOICES, install } from "./install.js";
 import { isLang, messages, resolveLang } from "./messages.js";
 import { loadTokens } from "./rules/load-tokens.js";
+import { review, formatReview } from "./review.js";
 import { collectSizes } from "./sizes.js";
 
 const json = (result) => `${JSON.stringify(result, null, 2)}\n`;
 
 // 명령은 내보낼 글과 종료 코드를 돌려준다. flagLang 은 --lang 으로 준 언어다(없으면 undefined).
 const COMMANDS = {
+  async review({ cwd, paths, configPath, format, flagLang, select, apply }) {
+    const config = loadConfig(cwd, configPath, resolveLang(flagLang));
+    const lang = resolveLang(flagLang, config.lang);
+    const result = await review({ cwd, paths, config, lang, select, apply });
+    return { stdout: format === "json" ? json(result) : formatReview(result, lang), exitCode: 0 };
+  },
+
   async check({ cwd, paths, configPath, format, flagLang, fix }) {
     const config = loadConfig(cwd, configPath, resolveLang(flagLang));
     const lang = resolveLang(flagLang, config.lang);
@@ -80,6 +88,8 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
         config: { type: "string" },
         lang: { type: "string" },
         agent: { type: "string", default: "claude" },
+        select: { type: "string", multiple: true, default: [] },
+        apply: { type: "string" },
         fix: { type: "boolean", default: false },
         help: { type: "boolean", short: "h" },
       },
@@ -102,7 +112,9 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
   const { format } = args.values;
   const validLang = flagLang === undefined || isLang(flagLang);
   const { agent } = args.values;
-  if (!command || !["text", "json"].includes(format) || !validLang || !AGENT_CHOICES.includes(agent)) {
+  const { select, apply, fix } = args.values;
+  const invalidFlags = (name !== "review" && (select.length || apply !== undefined)) || (fix && name !== "check");
+  if (invalidFlags || !command || !["text", "json"].includes(format) || !validLang || !AGENT_CHOICES.includes(agent)) {
     stderr.write(usage);
     return 2;
   }
@@ -117,7 +129,7 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
       stdin,
       flagLang,
       agent,
-      fix: args.values.fix,
+      fix, select, apply,
     });
   } catch (error) {
     stderr.write(`${error.message}\n`);
