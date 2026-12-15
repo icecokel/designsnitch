@@ -200,11 +200,37 @@ px와 rem으로 그대로 적은 길이만 읽습니다. `calc()`나 `var()` 안
 | `designsnitch install` | 스킬을 복사하고 에이전트 훅을 프로젝트에 등록합니다. Claude Code에는 `check`와 `colors` 명령도 허용해 둡니다. `--agent claude`(기본), `codex`, `gemini`, `grok`, `all`을 받습니다. |
 | `designsnitch colors` | 코드가 쓰는 색을 모아 보여줍니다. 설정 파일이 없어도 됩니다. |
 | `designsnitch sizes` | 코드가 직접 쓴 글자 크기, radius, 간격을 모아 보여줍니다. 설정 파일이 없어도 됩니다. |
+| `designsnitch review` | 값이 같은 후보가 여럿인 곳을 묶어서 보여줍니다. 선택한 변경을 미리 보고 승인할 수 있습니다. |
+| `designsnitch stats` | 색상 토큰과 공용 컴포넌트 사용률, 직접 쓴 색상 수와 값이 같은 토큰을 보여줍니다. |
 | `designsnitch check` | 코드를 기준에 비춰 검사하고, 위반마다 무엇을 하면 되는지 알려줍니다. |
 | `designsnitch check --fix` | 바꿔도 화면이 같은 것(`replace`)을 JS, TS, CSS 파일에서 고친 뒤, 남은 것을 알려줍니다. 경로를 주면 그 파일만 고칩니다. |
 | `designsnitch hook` | 에이전트의 훅에서 부릅니다. 에이전트가 방금 바꾼 파일을 검사합니다. |
 
-`check`와 `colors`는 경로, `--format json`, `--config <파일>`을 받습니다. 모든 명령은 `--lang en|ko`를 받습니다.
+`check`, `review`, `stats`, `colors`, `sizes`는 경로, `--format json`, `--config <파일>`을 받습니다. 모든 명령은 `--lang en|ko`를 받습니다.
+
+### 선택한 후보만 일괄 적용하기
+
+`review`는 값이 정확히 같고 후보를 고르는 일만 남은 그룹을 보여줍니다. 예를 들어 같은 회색에 텍스트용 토큰과 테두리용 토큰이 모두 있다면, 텍스트에 쓰인 곳을 모아 검토할 수 있습니다.
+
+```sh
+npx designsnitch review src
+npx designsnitch review src --select decision-1=text-text-primary
+npx designsnitch review src --select decision-1=text-text-primary --apply <hash>
+```
+
+첫 명령에서 나온 결정 ID와 후보를 사용하세요. 두 번째 명령은 모든 변경 위치와 교체 전후 값, 승인용 해시를 보여줍니다. 마지막 명령에서 `<hash>`를 그 해시로 바꾸면 선택한 곳만 수정하고 다시 검사합니다. 여러 그룹은 `--select`를 반복하세요. 셸 특수문자가 있는 선택은 `--select 'decision-2=var(--color-ink)'`처럼 따옴표로 감쌉니다.
+
+- 결정 번호는 검사할 때마다 바뀔 수 있습니다. 미리 본 뒤 대상 파일, 설정이나 선택이 달라져 해시가 맞지 않으면 아무것도 쓰지 않고 종료 코드 2를 냅니다.
+- 테마에 따라 달라지는 값, 차트 데이터, 근사 색상, 컴포넌트 교체 등은 제외합니다. `--fix`와 함께 쓰지 않습니다. 결정은 이번 적용에만 쓰입니다. 프로젝트 전체에서 특정 토큰 계열을 계속 우선하려면 `tokens.prefer`를 따로 설정하세요.
+- 성공하면 남은 오류가 있어도 종료 코드 0을 냅니다. 적용 후 결과는 `summary`에, 미리 보기의 전체 위치와 해시는 `changes`와 `approval`에 담깁니다.
+
+### 사용 현황 읽기
+
+`npx designsnitch stats src --format json`으로 같은 경로의 변경 전후를 비교할 수 있습니다. 사용 횟수는 소스에 등장하는 횟수입니다. 분모가 없으면 `—`(JSON의 `null`)로 표시합니다.
+
+- **색상 토큰 사용률**은 인식한 토큰 참조 수를 그 수와 직접 쓴 색상 횟수의 합으로 나눕니다. 클래스 문맥, 인라인 스타일, CSS 선언과 `@apply`를 봅니다. 설정에 포함된 팔레트만 토큰으로 셉니다. 일반 데이터 배열, 미등록 이름의 클래스, 실행 중 조합하는 클래스는 집계에 한계가 있습니다.
+- **공용 컴포넌트 사용률**은 공용 컴포넌트 사용 수를 그 수와 대체 대상인 HTML 태그 수의 합으로 나눕니다. 구현 폴더 안의 태그는 제외합니다. 설정한 JSX 이름과 named import 별칭으로 판단하므로 다른 모듈에서 가져온 동명 컴포넌트도 포함될 수 있습니다.
+- **직접 쓴 색상**은 표기를 정규화한 후 서로 다른 값의 수입니다. **값이 같은 토큰**은 프로젝트 전체의 색상 토큰 중 같은 값이 있는 그룹입니다. 역할이나 다른 테마의 값은 다를 수 있습니다. 구문 오류로 빠진 파일은 `problems`에서 확인하세요.
 
 ## 직접 설정하기
 
@@ -308,6 +334,23 @@ Tailwind 기본 팔레트
 - `<input type="file">`은 컴포넌트가 맡지 않으므로 보고하지 않습니다.
 - `<input type="text">`와 `<input>`은 컴포넌트로 옮길 오류(`migrate`)로 보고합니다.
 - `<input type={kind}>`와 `<input {...props}>`는 보고하되 `ask`로 표시합니다. 값을 실행할 때에야 알 수 있거나 spread가 값을 덮어쓸 수 있어서, 바꿔도 안전한지 알 수 없기 때문입니다.
+
+후보마다 조건이 다르면 `components.replaces`에 다음처럼 적습니다.
+
+```json
+{
+  "input": [
+    { "component": "Input", "when": { "type": ["text", null] } },
+    { "component": "SearchInput", "when": { "type": ["search"] } }
+  ],
+  "button": [
+    { "component": "IconButton", "children": "icon-only" },
+    { "component": "Button", "children": "other" }
+  ]
+}
+```
+
+`children`은 선택 사항입니다. 공백과 주석을 빼고 `<svg>` 또는 이름이 Icon으로 시작하거나 끝나는 JSX 요소 하나면 `icon-only`, 텍스트가 있거나 비어 있으면 `other`입니다. 그 밖의 동적 자식이나 spread는 `ask`로 남깁니다. 조건이 겹치면 모든 후보를 보여줍니다.
 
 토큰 CSS에서 읽는 것은 다음과 같습니다.
 
@@ -463,8 +506,8 @@ src/PayButton.tsx
 | `violations[].candidates` | 대신 쓸 클래스나 컴포넌트. 없으면 빈 배열입니다. |
 | `fixed` | `--fix`를 줬을 때만 있습니다. 고친 곳의 수입니다. 결과의 나머지는 고친 뒤의 코드를 설명합니다. |
 | `violations[].recommended` | 색을 쓰는 용도에 맞는 후보입니다. `text-` 클래스면 텍스트용 이름의 토큰, 테두리면 테두리용 이름의 토큰입니다. 맞는 후보가 정확히 하나일 때만 채우고, 추천일 뿐이라 `ask`는 그대로 `ask`입니다. `replace`와 `migrate`면 그 후보입니다. |
-| `violations[].action` | 이 위반을 어떻게 다룰지입니다. `replace`: `found`를 하나뿐인 후보로 바꿔도 화면과 동작이 같습니다. 색 오류만 해당합니다. `migrate`: raw 태그를 옮길 디자인 시스템 컴포넌트가 하나뿐입니다. 컴포넌트가 같은 props를 넘기는지, 기본 스타일이 같은지는 도구가 알 수 없으므로 컴포넌트를 먼저 읽고 태그의 props를 옮기고 컴포넌트가 이미 주는 클래스는 지웁니다. 훅은 고친 직후에 알리기만 하고, 이것 때문에 에이전트가 끝내는 것을 막지는 않습니다. `ask`: 사람이 정해야 합니다. 후보가 여러 개이거나, 토큰이 없는 색이거나, 테마마다 값이 다른 토큰이거나, 컴포넌트의 속성이 동적이거나 spread된 경우입니다. `repair`: 파일을 읽지 못했습니다. |
-| `decisions` | `ask`인 위반을 질문 단위로 묶은 것입니다. 색이나 태그와 후보가 같으면 하나로 묶습니다. 각 항목에 얼마나 나오는지(`uses`, `files`), 위치 최대 다섯 곳(`locations`), 후보(`candidates`), 모든 위치에서 추천이 같을 때의 추천(`recommended`), 사람이 정해야 하는 이유(`reasons`: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height`, `no-class`, `near-token`, `existing-variable`)가 있습니다. 많이 나오는 순서입니다. |
+| `violations[].action` | 이 위반을 어떻게 다룰지입니다. `replace`: `found`를 하나뿐인 후보로 바꿔도 화면과 동작이 같습니다. 조건을 충족하는 색, radius, 글자 크기에 해당합니다. `migrate`: raw 태그를 옮길 디자인 시스템 컴포넌트가 하나뿐입니다. 컴포넌트가 같은 props를 넘기는지, 기본 스타일이 같은지는 도구가 알 수 없으므로 컴포넌트를 먼저 읽고 태그의 props를 옮기고 컴포넌트가 이미 주는 클래스는 지웁니다. 훅은 고친 직후에 알리기만 하고, 이것 때문에 에이전트가 끝내는 것을 막지는 않습니다. `ask`: 사람이 정해야 합니다. 후보가 여러 개이거나, 토큰이 없는 색이거나, 테마마다 값이 다른 토큰이거나, 컴포넌트의 속성이 동적이거나 spread된 경우입니다. `repair`: 파일을 읽지 못했습니다. |
+| `decisions` | `ask`인 위반을 질문 단위로 묶은 것입니다. 색이나 태그와 후보가 같으면 하나로 묶습니다. 각 항목에 얼마나 나오는지(`uses`, `files`), 위치 최대 다섯 곳(`locations`), 후보(`candidates`), 모든 위치에서 추천이 같을 때의 추천(`recommended`), 사람이 정해야 하는 이유(`reasons`: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height`, `no-class`, `near-token`, `existing-variable`, `class-context`, `class-conflict`)가 있습니다. 많이 나오는 순서입니다. |
 | `next` | 이 결과를 받은 에이전트가 할 일을 순서대로 적은 것 |
 | `unchecked` | 검사하지 못한 다른 문자열 속 색의 개수(`colors`)와 파일 수(`files`). 하나라도 있으면 글 출력에 한 줄이 붙습니다. |
 
@@ -666,7 +709,7 @@ Tailwind 기본 팔레트(`bg-slate-100`, `text-indigo-600`)를 기준으로 쓰
   - **나머지:** 그림자 값처럼 더 긴 문자열 안에 든 색은 검사하지 않습니다. 대신 있다는 것을 알 수 있도록 `unchecked`에 개수를 셉니다.
 - **CSS에서 보는 곳:** `.css` 파일(CSS Modules 포함)의 선언 값에 있는 색과 `@apply`의 임의 값 색 클래스입니다. 토큰 CSS에서는 변수를 정의하는 선언(`--이름: ...`)을 토큰을 정의하는 곳으로 보고 건너뜁니다. 다른 CSS 파일에서는 변수 선언도 일반 선언처럼 검사합니다. 선언과 `@apply`의 radius와 글자 크기도, 프로젝트에 그 토큰이 있으면 함께 검사합니다.
 - **테마:** 토큰이 테마마다 다른 값을 가지면 그 값들을 모두 그 토큰의 값으로 봅니다. 색을 그런 토큰으로 바꾸면 다른 테마에서 색이 바뀌므로 `ask`로 표시합니다.
-- **수정:** designsnitch는 후보를 알려줄 뿐, 후보가 하나여도 코드를 직접 고치지 않습니다.
+- **수정:** `check --fix`와 ESLint는 클래스 용도가 불확실할 때(`class-context`), `bg-none`처럼 알려진 기본 유틸리티와 충돌할 때(`class-conflict`), 테마에 따라 크기가 달라질 때는 자동 수정하지 않습니다. 클래스 자동 수정은 `class`, `className`, 알려진 함수(`cn`, `clsx`, `cva`, `classNames`, `twMerge`)와 CSS `@apply`에서만 합니다. Tailwind 접두어는 테마 변수에만 적용합니다. 정적 검사라 모든 플러그인의 충돌까지 알 수는 없습니다.
 
 ### 아직 안 되는 것
 
