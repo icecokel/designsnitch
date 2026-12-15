@@ -11,12 +11,20 @@ import { AGENT_CHOICES, install } from "./install.js";
 import { isLang, messages, resolveLang } from "./messages.js";
 import { loadTokens } from "./rules/load-tokens.js";
 import { review, formatReview } from "./review.js";
+import { collectStats, formatStats } from "./stats.js";
 import { collectSizes } from "./sizes.js";
 
 const json = (result) => `${JSON.stringify(result, null, 2)}\n`;
 
 // 명령은 내보낼 글과 종료 코드를 돌려준다. flagLang 은 --lang 으로 준 언어다(없으면 undefined).
 const COMMANDS = {
+  async stats({ cwd, paths, configPath, format, flagLang }) {
+    const config = loadConfig(cwd, configPath, resolveLang(flagLang));
+    const lang = resolveLang(flagLang, config.lang);
+    const result = await collectStats({ cwd, paths, config, lang });
+    return { stdout: format === "json" ? json(result) : formatStats(result, lang), exitCode: 0 };
+  },
+
   async review({ cwd, paths, configPath, format, flagLang, select, apply }) {
     const config = loadConfig(cwd, configPath, resolveLang(flagLang));
     const lang = resolveLang(flagLang, config.lang);
