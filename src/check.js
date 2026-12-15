@@ -62,7 +62,8 @@ const MAX_DECISION_LOCATIONS = 5;
  * @property {Pick<Violation, "file" | "line" | "column">[]} locations 위반 위치 최대 다섯 곳
  * @property {string[]} candidates
  * @property {string | null} recommended 각 위치에서 추천이 같을 때 그 후보
- * @property {("multiple-candidates" | "no-token" | "themed-token" | "class-only-token" | "translucent" | "not-a-style" | "dynamic-props")[]} reasons
+ * @property {string[]} reasons
+ * @property {(Violation & { messageId?: string })[]} [members]
  */
 
 /**
@@ -72,6 +73,7 @@ const MAX_DECISION_LOCATIONS = 5;
  * @param {ReturnType<typeof import("./config.js").loadConfig>} options.config
  * @param {string[]} [options.paths] 검사할 파일이나 디렉터리 (cwd 기준)
  * @param {"en" | "ko"} [options.lang] 문장의 언어. 없으면 설정의 lang, 환경 변수, 영어 순으로 정한다
+ * @param {boolean} [options.reportMissingColors] 색 토큰이 없다는 안내를 포함할지
  * @param {boolean} [options.includeMembers] review 명령에서 각 결정에 속한 모든 위치를 요청한다
  * @param {string} [options.sourceCwd] 임시 복사본을 검사할 때 원본 프로젝트 디렉터리
  * @returns {Promise<{
@@ -84,7 +86,7 @@ const MAX_DECISION_LOCATIONS = 5;
  * }>} designSystem 은 설정에서 읽어 낸 것의 개수, problems 는 결과를 믿기 어렵게 만드는 설정 문제,
  *   next 는 이 결과를 받은 에이전트가 순서대로 할 일
  */
-export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd, includeMembers = false }) {
+export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd, includeMembers = false, reportMissingColors = true }) {
   lang = resolveLang(lang, config.lang);
   const m = messages(lang);
   const root = path.resolve(sourceCwd, config.root ?? ".");
@@ -100,7 +102,7 @@ export async function check({ cwd, config, paths = ["."], lang, sourceCwd = cwd,
   }
   const designSystem = describeDesignSystem(tokens, config);
   const problems = [...tokens.problems];
-  if (designSystem.colorTokens + designSystem.paletteColors === 0) {
+  if (reportMissingColors && designSystem.colorTokens + designSystem.paletteColors === 0) {
     problems.push(m.noColorTokens({ tokens: tokenSettings(config.tokens).file }));
   }
 
@@ -341,6 +343,7 @@ function decisionSubject({ rule, found }) {
 
 /**
  * @param {(Violation & { messageId?: string })[]} violations
+ * @param {boolean} includeMembers
  * @returns {Decision[]}
  */
 function groupDecisions(violations, includeMembers) {

@@ -8,7 +8,7 @@ import { messages } from "./messages.js";
 // 실제 적용은 선택, 위치, 대상 파일의 전체 내용까지 미리 보기와 같아야 한다.
 export async function review({ cwd, config, paths, lang, select, apply }) {
   const options = { cwd, config, paths, lang };
-  const result = await check({ ...options, includeMembers: true });
+  const result = await check({ ...options, includeMembers: true, reportMissingColors: false });
   const m = messages(lang);
   if (result.problems.length || result.violations.some(v => v.action === "repair")) {
     throw new Error([m.reviewBlocked, ...result.problems].join("\n"));
