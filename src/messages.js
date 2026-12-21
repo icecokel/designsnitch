@@ -113,6 +113,11 @@ const en = {
     `"components.replaces.${tag}.when.${attribute}" in the config file must be an array of strings or null values: ${file}`,
   configBadLang: ({ file }) => `"lang" in the config file must be "en" or "ko": ${file}`,
   configBadPalette: ({ file }) => `"palette" in the config file must be "tailwind": ${file}`,
+  configUnknownKey: ({ key, suggestion, parent, file }) =>
+    `Unknown key "${key}" in the config file${suggestion ? `. Did you mean "${parent}${suggestion}"?` : "."} Unknown keys are not ignored, because a misspelled one would quietly turn a check off: ${file}`,
+  pathMissing: ({ path }) => `Nothing to check at ${path}: no such file or directory.`,
+  pathUnsupported: ({ path }) => `${path} is not a file designsnitch checks. It reads .js, .jsx, .ts, .tsx (and .mjs, .cjs, .mts, .cts) and .css files.`,
+  settingsBadHooks: ({ file, event }) => `"hooks.${event}" in ${file} must be a list. Fix it and run again. Nothing was changed.`,
   tailwindConfigFailed: ({ file, reason }) =>
     `Could not load the Tailwind config ${file}: ${reason}. Colors defined there are not known, so they are reported as "not in the tokens".`,
   paletteMissing: ({ root }) =>
@@ -233,6 +238,7 @@ Options
   --config    Path of the config file (default: designsnitch.config.json)
   --lang      Language of the messages: en (default) or ko
   --agent     For install, the agent to install for: --agent claude|codex|gemini|grok|all (default: claude)
+  --version   Print the version
 
 Exit codes of check: 0 no errors, 1 errors found, 2 could not run
 `,
@@ -322,6 +328,11 @@ const ko = {
     `설정 파일의 "components.replaces.${tag}.when.${attribute}"는 문자열 또는 null을 담은 배열이어야 합니다: ${file}`,
   configBadLang: ({ file }) => `설정 파일의 "lang"은 "en"이나 "ko"여야 합니다: ${file}`,
   configBadPalette: ({ file }) => `설정 파일의 "palette"는 "tailwind"여야 합니다: ${file}`,
+  configUnknownKey: ({ key, suggestion, parent, file }) =>
+    `설정 파일에 알 수 없는 키 "${key}"가 있습니다.${suggestion ? ` "${parent}${suggestion}"를 쓰려던 것인가요?` : ""} 오타 난 키를 넘기면 검사가 조용히 꺼지므로 무시하지 않습니다: ${file}`,
+  pathMissing: ({ path }) => `검사할 것이 없습니다. ${path} 은(는) 없는 파일이나 디렉터리입니다.`,
+  pathUnsupported: ({ path }) => `${path} 은(는) designsnitch가 검사하는 파일이 아닙니다. .js, .jsx, .ts, .tsx(.mjs, .cjs, .mts, .cts 포함)와 .css 파일을 읽습니다.`,
+  settingsBadHooks: ({ file, event }) => `${file} 의 "hooks.${event}"는 배열이어야 합니다. 고친 뒤 다시 실행하세요. 아무것도 바꾸지 않았습니다.`,
   tailwindConfigFailed: ({ file, reason }) =>
     `Tailwind 설정을 불러오지 못했습니다: ${file}: ${reason}. 거기에 정의된 색을 알 수 없어서 "토큰에 없음"으로 나옵니다.`,
   paletteMissing: ({ root }) =>
@@ -433,6 +444,7 @@ const ko = {
   --config    설정 파일 경로 (기본: designsnitch.config.json)
   --lang      메시지의 언어. en(기본) 또는 ko
   --agent     install 에서 설치할 에이전트. --agent claude|codex|gemini|grok|all (기본: claude)
+  --version   버전을 출력합니다
 
 check 의 종료 코드: 0 오류 없음, 1 오류 있음, 2 실행하지 못함
 `,

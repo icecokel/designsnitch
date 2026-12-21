@@ -26,7 +26,7 @@ A skill is advice: an agent may or may not follow it. A hook is run by the agent
 
 ## 1. Register the hook in Claude Code
 
-Run the installer. It adds the hook to `.claude/settings.json`, allows the two read-only commands the skills run, keeps any hooks and settings that are already there, and can be run again safely.
+Run the installer. It adds the hook to `.claude/settings.json`, allows the commands the skills run (`check`, `colors` and `sizes`), keeps any hooks and settings that are already there, and can be run again safely.
 
 ```sh
 npx designsnitch install

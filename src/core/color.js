@@ -42,7 +42,16 @@ export function parseColor(value) {
   const other = OTHER_FUNCTION.exec(spaced);
   if (other) {
     const args = other[2].trim().replace(/\s+/g, " ").toLowerCase();
-    return args ? { key: `${other[1].toLowerCase()}(${args})`, alpha: 1, opaque: !args.includes("/") } : null;
+    if (!args) return null;
+    // 알파는 키에서 떼어 둔다. 같은 색이 불투명도만 다르게 쓰인 것을 알아보기 위해서다.
+    const [channels, alphaText, ...rest] = args.split("/").map((part) => part.trim());
+    const name = other[1].toLowerCase();
+    if (alphaText === undefined) return { key: `${name}(${channels})`, alpha: 1, opaque: true };
+    const alpha = rest.length === 0 ? unit(alphaText, 1) : null;
+    // 알파를 읽을 수 없으면(var(), none 등) 반투명일 수 있다고만 본다.
+    if (alpha === null) return { key: `${name}(${args})`, alpha: 1, opaque: false, unknownAlpha: true };
+    const clamped = Math.min(1, Math.max(0, alpha));
+    return { key: `${name}(${channels})`, alpha: clamped, opaque: clamped >= 1 };
   }
   const match = FUNCTION.exec(spaced);
   if (!match) return null;
@@ -72,7 +81,8 @@ export function colorLabel(value) {
   const color = parseColor(value);
   if (!color) return value.toLowerCase();
   if (color.opaque) return color.key;
-  return color.key.startsWith("#") ? `${color.key}${toByte(color.alpha * 255)}` : color.key.replace(")", ` / ${color.alpha})`);
+  if (color.unknownAlpha) return color.key;
+  return color.key.startsWith("#") ? `${color.key}${toByte(color.alpha * 255)}` : color.key.replace(/\)$/, ` / ${color.alpha})`);
 }
 
 /**
@@ -117,13 +127,14 @@ function unit(text, max) {
 }
 
 function hslToRgb([hue, saturation, lightness]) {
-  const h = /^(-?[\d.]+)(?:deg)?$/i.exec(hue);
+  const h = /^(-?[\d.]+)(deg|turn|rad|grad)?$/i.exec(hue);
   const s = unit(saturation.replace(/%$/, ""), 1);
   const l = unit(lightness.replace(/%$/, ""), 1);
   if (!h || s === null || l === null) return null;
   const [sat, light] = [s / 100, l / 100];
   const chroma = (1 - Math.abs(2 * light - 1)) * sat;
-  const sector = (((Number(h[1]) % 360) + 360) % 360) / 60;
+  const degrees = Number(h[1]) * ({ turn: 360, rad: 180 / Math.PI, grad: 0.9 }[h[2]?.toLowerCase()] ?? 1);
+  const sector = (((degrees % 360) + 360) % 360) / 60;
   const x = chroma * (1 - Math.abs((sector % 2) - 1));
   const [r, g, b] = [
     [chroma, x, 0],

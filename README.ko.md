@@ -197,7 +197,7 @@ px와 rem으로 그대로 적은 길이만 읽습니다. `calc()`나 `var()` 안
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `designsnitch install` | 스킬을 복사하고 에이전트 훅을 프로젝트에 등록합니다. Claude Code에는 `check`와 `colors` 명령도 허용해 둡니다. `--agent claude`(기본), `codex`, `gemini`, `grok`, `all`을 받습니다. |
+| `designsnitch install` | 스킬을 복사하고 에이전트 훅을 프로젝트에 등록합니다. Claude Code에는 `check`, `colors`, `sizes` 명령도 허용해 둡니다. `--agent claude`(기본), `codex`, `gemini`, `grok`, `all`을 받습니다. |
 | `designsnitch colors` | 코드가 쓰는 색을 모아 보여줍니다. 설정 파일이 없어도 됩니다. |
 | `designsnitch sizes` | 코드가 직접 쓴 글자 크기, radius, 간격을 모아 보여줍니다. 설정 파일이 없어도 됩니다. |
 | `designsnitch review` | 값이 같은 후보가 여럿인 곳을 묶어서 보여줍니다. 선택한 변경을 미리 보고 승인할 수 있습니다. |
@@ -206,7 +206,7 @@ px와 rem으로 그대로 적은 길이만 읽습니다. `calc()`나 `var()` 안
 | `designsnitch check --fix` | 바꿔도 화면이 같은 것(`replace`)을 JS, TS, CSS 파일에서 고친 뒤, 남은 것을 알려줍니다. 경로를 주면 그 파일만 고칩니다. |
 | `designsnitch hook` | 에이전트의 훅에서 부릅니다. 에이전트가 방금 바꾼 파일을 검사합니다. |
 
-`check`, `review`, `stats`, `colors`, `sizes`는 경로, `--format json`, `--config <파일>`을 받습니다. 모든 명령은 `--lang en|ko`를 받습니다.
+`check`, `review`, `stats`, `colors`, `sizes`는 경로, `--format json`, `--config <파일>`을 받습니다. 모든 명령은 `--lang en|ko`를 받습니다. `designsnitch --version`은 버전을 출력합니다.
 
 ### 선택한 후보만 일괄 적용하기
 
@@ -356,7 +356,7 @@ Tailwind 기본 팔레트
 
 | 변수 | 쓰임 | 없을 때 |
 | --- | --- | --- |
-| `--color-*` | 색. 값이 hex, `rgb()`, `hsl()`, `oklch()` 색이거나, `var()`를 따라가면 그런 값이 나와야 합니다. | 직접 쓴 색이 모두 경고가 됩니다 |
+| `--color-*` | 색. 값이 hex, `rgb()`, `hsl()`, `oklch()` 색이나 색 이름이거나, `var()`를 따라가면 그런 값이 나와야 합니다. `hwb()`, `lab()`, `lch()`, `oklab()`, `color()` 값도 읽지만, 같은 표기로 적은 같은 값과만 맞춥니다. | 직접 쓴 색이 모두 경고가 됩니다 |
 
 아래 두 형태를 모두 읽습니다.
 
@@ -519,7 +519,7 @@ src/PayButton.tsx
 | 1 | 오류 있음 |
 | 2 | 실행하지 못함 (설정 파일, 토큰 CSS, 컴포넌트 경로가 없거나 인자가 잘못됨) |
 
-검사는 프로젝트의 ESLint 설정과 무관하게 돌아갑니다. `.js`, `.jsx`, `.ts`, `.tsx`, `.css` 파일을 읽고, `node_modules`, `.next`, `dist`, `build`, `out`, `coverage`는 건너뜁니다.
+검사는 프로젝트의 ESLint 설정과 무관하게 돌아갑니다. `.js`, `.jsx`, `.ts`, `.tsx`(`.mjs`, `.cjs`, `.mts`, `.cts` 포함)와 `.css` 파일을 읽고, `node_modules`, `.git`, `.next`, `dist`, `build`, `out`, `coverage`는 건너뜁니다. 없는 경로나 `.scss`처럼 검사하지 않는 파일을 주면 종료 코드 2로 멈춥니다. CI에서 경로를 잘못 적었을 때 "위반 없음"으로 통과하지 않게 하기 위해서입니다. 설정 파일에 모르는 키가 있을 때도 가장 비슷한 키를 알려 주며 같은 식으로 멈춥니다.
 
 ## 예외
 
@@ -711,7 +711,7 @@ Tailwind 기본 팔레트(`bg-slate-100`, `text-indigo-600`)를 기준으로 쓰
   - **나머지:** 그림자 값처럼 더 긴 문자열 안에 든 색은 검사하지 않습니다. 대신 있다는 것을 알 수 있도록 `unchecked`에 개수를 셉니다.
 - **CSS에서 보는 곳:** `.css` 파일(CSS Modules 포함)의 선언 값에 있는 색과 `@apply`의 임의 값 색 클래스입니다. 토큰 CSS에서는 변수를 정의하는 선언(`--이름: ...`)을 토큰을 정의하는 곳으로 보고 건너뜁니다. 다른 CSS 파일에서는 변수 선언도 일반 선언처럼 검사합니다. 선언과 `@apply`의 radius와 글자 크기도, 프로젝트에 그 토큰이 있으면 함께 검사합니다.
 - **테마:** 토큰이 테마마다 다른 값을 가지면 그 값들을 모두 그 토큰의 값으로 봅니다. 색을 그런 토큰으로 바꾸면 다른 테마에서 색이 바뀌므로 `ask`로 표시합니다.
-- **수정:** `check --fix`와 ESLint는 클래스 용도가 불확실할 때(`class-context`), `bg-none`처럼 알려진 기본 유틸리티와 충돌할 때(`class-conflict`), 테마에 따라 크기가 달라질 때는 자동 수정하지 않습니다. 클래스 자동 수정은 `class`, `className`, 알려진 함수(`cn`, `cx`, `clsx`, `cva`, `tv`, `classNames`, `twMerge`)와 CSS `@apply`에서만 합니다. Tailwind 접두어는 테마 변수에만 적용합니다. 정적 검사라 모든 플러그인의 충돌까지 알 수는 없습니다.
+- **수정:** `check --fix`와 ESLint는 클래스 용도가 불확실할 때(`class-context`), `bg-none`처럼 알려진 기본 유틸리티와 충돌할 때(`class-conflict`), 테마에 따라 크기가 달라질 때는 자동 수정하지 않습니다. 클래스 자동 수정은 `class`, `className`, 알려진 함수(`cn`, `cx`, `clsx`, `cva`, `tv`, `classNames`, `twMerge`, `twJoin`. `utils.cn(...)`처럼 불러도 되고, `clsx({ "bg-[#fff]": active })`처럼 넘긴 객체의 키도 포함)와 CSS `@apply`에서만 합니다. Tailwind 접두어는 테마 변수에만 적용합니다. 정적 검사라 모든 플러그인의 충돌까지 알 수는 없습니다.
 
 ### 아직 안 되는 것
 

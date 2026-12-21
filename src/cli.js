@@ -14,6 +14,18 @@ import { review, formatReview } from "./review.js";
 import { collectStats, formatStats } from "./stats.js";
 import { collectSizes } from "./sizes.js";
 
+const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+const PATH_COMMANDS = new Set(["check", "review", "stats", "colors", "sizes"]);
+const CHECKED_FILE = /\.(?:[cm]?[jt]s|[jt]sx|css)$/;
+
+function checkPaths(cwd, paths, m) {
+  for (const given of paths) {
+    const stat = fs.statSync(path.resolve(cwd, given), { throwIfNoEntry: false });
+    if (!stat) throw new Error(m.pathMissing({ path: given }));
+    if (stat.isFile() && !CHECKED_FILE.test(given)) throw new Error(m.pathUnsupported({ path: given }));
+  }
+}
+
 const json = (result) => `${JSON.stringify(result, null, 2)}\n`;
 
 // 명령은 내보낼 글과 종료 코드를 돌려준다. flagLang 은 --lang 으로 준 언어다(없으면 undefined).
@@ -100,6 +112,7 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
         apply: { type: "string" },
         fix: { type: "boolean", default: false },
         help: { type: "boolean", short: "h" },
+        version: { type: "boolean", short: "v" },
       },
     });
   } catch (error) {
@@ -112,6 +125,11 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
 
   if (args.values.help) {
     stdout.write(usage);
+    return 0;
+  }
+
+  if (args.values.version) {
+    stdout.write(`${VERSION}\n`);
     return 0;
   }
 
@@ -129,6 +147,8 @@ export async function run(argv, { cwd, stdin, stdout, stderr }) {
 
   let outcome;
   try {
+    // 없는 경로를 그냥 넘기면 CI 에서 경로를 잘못 적어도 통과한다.
+    if (PATH_COMMANDS.has(name)) checkPaths(cwd, paths, messages(resolveLang(flagLang)));
     outcome = await command({
       cwd,
       paths: paths.length > 0 ? paths : undefined,

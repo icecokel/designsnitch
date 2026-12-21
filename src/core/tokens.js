@@ -15,7 +15,10 @@ const CONDITIONAL_AT_RULES = new Set(["media", "supports", "container", "scope",
 // 문서 전체에 적용되는 선택자
 const GLOBAL_SELECTOR = /^(?::root|html|:host|\*)$/;
 
-/** 선언이 어디서나 적용되는지. @theme 안이거나, 조건 없는 :root, html, :host 규칙 안이다. */
+/**
+ * 선언이 어디서나 적용되는지. @theme 안이거나, 조건 없는 :root, html, :host 규칙 안이다.
+ * `:root, .dark` 처럼 다른 선택자와 함께 적혀도 전역에 적용된다.
+ */
 function isGlobal(decl) {
   let rule = null;
   for (let node = decl.parent; node && node.type !== "root"; node = node.parent) {
@@ -26,7 +29,7 @@ function isGlobal(decl) {
       rule ??= node;
     }
   }
-  return !rule || rule.selectors.every((selector) => GLOBAL_SELECTOR.test(selector.trim()));
+  return !rule || rule.selectors.some((selector) => GLOBAL_SELECTOR.test(selector.trim()));
 }
 
 /** 선언이 @theme 안에 있는지. Tailwind v4 는 @theme 의 변수로만 유틸리티 클래스를 만든다. */

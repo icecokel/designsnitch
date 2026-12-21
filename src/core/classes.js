@@ -62,7 +62,13 @@ const CONFLICTS = [
   /^(?:border|divide|outline)-(?:solid|dashed|dotted|double|hidden|none|collapse|separate|spacing-.+)$/,
   /^(?:shadow|inset-shadow|drop-shadow|text-shadow)-(?:none|2xs|xs|sm|md|lg|xl|2xl|inner)$/,
   /^(?:ring-inset|fill-none|stroke-none|decoration-(?:solid|double|dotted|dashed|wavy|auto|from-font))$/,
-  /^(?:border(?:-[trblxyse])?|ring(?:-offset)?|outline|stroke|divide|decoration)-\d+$/,
+  /^(?:border(?:-[trblxyse])?|ring(?:-offset)?|inset-ring|outline(?:-offset)?|stroke|divide(?:-[xy])?|decoration)-\d+$/,
+  // divide-x 는 색이 아니라 구분선의 방향과 굵기다.
+  /^divide-[xy](?:-reverse)?$/,
+  // Tailwind v3 의 불투명도 유틸리티. 예: bg-opacity-50
+  /^(?:bg|text|border|divide|ring|placeholder)-opacity-\d+$/,
+  /^bg-(?:size|position)-.+$/,
+  /^(?:accent-auto|via-none)$/,
   /^rounded(?:-(?:[trblse]|[tb][lr]|[se][se]))?-(?:none|full)$/,
   /^(?:border|rounded)-(?:[trblxyse]|[tb][lr]|[se][se])$/,
 ];

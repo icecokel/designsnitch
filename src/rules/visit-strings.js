@@ -29,6 +29,8 @@ export function visitStrings(context, find, onFound) {
   };
 }
 
+const CLASS_HELPERS = ["cn", "cx", "clsx", "cva", "tv", "classNames", "twMerge", "twJoin"];
+
 // 모든 문자열은 검사하되 클래스 용도를 아는 자리에서만 자동 수정한다.
 export function isClassContext(node) {
   for (let current = node; current?.parent; current = current.parent) {
@@ -36,8 +38,12 @@ export function isClassContext(node) {
     switch (parent.type) {
       case "JSXAttribute":
         return ["class", "className"].includes(parent.name.name);
-      case "CallExpression":
-        return ["cn", "cx", "clsx", "cva", "tv", "classNames", "twMerge"].includes(parent.callee.name);
+      case "CallExpression": {
+        // utils.cn(...) 처럼 객체에서 꺼내 부르는 경우도 이름으로 본다.
+        const { callee } = parent;
+        const name = callee.type === "MemberExpression" && !callee.computed ? callee.property.name : callee.name;
+        return parent.arguments.includes(current) && CLASS_HELPERS.includes(name);
+      }
       case "ConditionalExpression":
         if (parent.test === current) return false;
         break;
@@ -45,7 +51,8 @@ export function isClassContext(node) {
         if (parent.operator === "&&" && parent.left === current) return false;
         break;
       case "Property":
-        if (parent.computed || parent.key === current) return false;
+        // clsx({ "bg-[#fff]": active }) 의 키는 클래스다. 계산된 키는 무엇인지 알 수 없다.
+        if (parent.computed) return false;
         break;
       case "TemplateLiteral":
       case "JSXExpressionContainer":

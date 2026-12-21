@@ -158,7 +158,7 @@ function isGlobal(decl) {
       rule ??= node;
     }
   }
-  return !rule || rule.selectors.every((selector) => GLOBAL_SELECTOR.test(selector.trim()));
+  return !rule || rule.selectors.some((selector) => GLOBAL_SELECTOR.test(selector.trim()));
 }
 
 /**

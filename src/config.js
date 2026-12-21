@@ -61,10 +61,22 @@ export function loadConfig(cwd, configPath = CONFIG_FILE, lang) {
 
   let config;
   try {
-    config = JSON.parse(text);
+    // 편집기에 따라 파일 앞에 BOM 이 붙는다.
+    config = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch (error) {
     throw new Error(m.configUnreadable({ file, reason: error.message }));
   }
+
+  // 오타 난 키를 그냥 넘기면 검사가 약해진 채 통과한다.
+  const unknown = (value, allowed, parent = "") => {
+    if (!isRecord(value)) return;
+    const key = Object.keys(value).find((name) => !allowed.includes(name));
+    if (key === undefined) return;
+    throw new Error(m.configUnknownKey({ key: parent + key, suggestion: nearestKey(key, allowed), parent, file }));
+  };
+  unknown(config, ["$schema", "tokens", "components", "lang", "palette"]);
+  unknown(config?.tokens, ["file", "exclude", "prefer"], "tokens.");
+  unknown(config?.components, ["path", "replaces"], "components.");
 
   const tokenField = invalidTokenField(config?.tokens);
   if (tokenField === "tokens") throw new Error(m.configNoTokens({ file }));
@@ -87,6 +99,11 @@ function validateComponents(components, file, m) {
       const field = Array.isArray(value) ? `${tag}[${index}]` : tag;
       if (typeof option === "string" && option) continue;
       if (!isRecord(option)) throw new Error(m.configBadReplace({ tag: field, file }));
+      const extra = Object.keys(option).find((name) => !OPTION_KEYS.includes(name));
+      if (extra !== undefined) {
+        const parent = `components.replaces.${field}.`;
+        throw new Error(m.configUnknownKey({ key: parent + extra, suggestion: nearestKey(extra, OPTION_KEYS), parent, file }));
+      }
       const names = Array.isArray(option.component) ? option.component : [option.component];
       if (!names.length || names.some((name) => typeof name !== "string" || !name)) {
         throw new Error(m.configBadReplaceComponent({ tag: field, file }));
@@ -103,6 +120,31 @@ function validateComponents(components, file, m) {
       }
     }
   }
+}
+
+const OPTION_KEYS = ["component", "when", "children"];
+
+/** 오타로 보이는 키에 가장 가까운 이름. 두 글자 넘게 다르면 없다. */
+function nearestKey(key, allowed) {
+  let best = null;
+  let bestDistance = 3;
+  for (const name of allowed) {
+    const distance = editDistance(key.toLowerCase(), name.toLowerCase());
+    if (distance < bestDistance) [best, bestDistance] = [name, distance];
+  }
+  return best;
+}
+
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
 }
 
 function isRecord(value) {

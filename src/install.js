@@ -83,6 +83,13 @@ export function install({ cwd, lang, agent = "claude" }) {
     targets.map((target) => [target, readJson(path.join(cwd, target.hooksFile), m)]),
   );
 
+  for (const [target, value] of settings) {
+    const hooks = value.hooks ?? {};
+    const events = [target.editEvent, target.stopEvent, target.startEvent].filter(Boolean);
+    const bad = isPlainObject(hooks) ? events.find((event) => hooks[event] !== undefined && !Array.isArray(hooks[event])) : "*";
+    if (bad) throw new Error(m.settingsBadHooks({ file: target.hooksFile, event: bad }));
+  }
+
   const skills = fs.readdirSync(SKILLS_DIR).filter((name) => !name.startsWith("."));
   const lines = [];
   const steps = [];
@@ -119,10 +126,14 @@ export function install({ cwd, lang, agent = "claude" }) {
   return { stdout: lines.join("\n"), exitCode: 0 };
 }
 
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function readJson(file, m) {
   if (!fs.existsSync(file)) return {};
   try {
-    const value = JSON.parse(fs.readFileSync(file, "utf8"));
+    const value = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
     if (value && typeof value === "object" && !Array.isArray(value)) return value;
   } catch {
     // 아래에서 같은 오류로 알린다.

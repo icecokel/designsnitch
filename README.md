@@ -197,7 +197,7 @@ Every error comes with what to use instead: a class or component in JS and TS fi
 
 | Command | What it does |
 | --- | --- |
-| `designsnitch install` | Copies the skills and registers the agent hook in the project. For Claude Code it also allows the `check` and `colors` commands. `--agent claude` (default), `codex`, `gemini`, `grok` or `all`. |
+| `designsnitch install` | Copies the skills and registers the agent hook in the project. For Claude Code it also allows the `check`, `colors` and `sizes` commands. `--agent claude` (default), `codex`, `gemini`, `grok` or `all`. |
 | `designsnitch colors` | Lists the colors the code uses. Works without a config file. |
 | `designsnitch sizes` | Lists the font sizes, radii and spacing the code writes by hand. Works without a config file. |
 | `designsnitch review` | Lists groups with multiple exact matches. Preview and approve selected changes. |
@@ -206,7 +206,7 @@ Every error comes with what to use instead: a class or component in JS and TS fi
 | `designsnitch check --fix` | Also fixes what can be replaced with the screen staying the same (`replace`), in JS, TS and CSS files, then reports what is left. Give paths to fix only those files. |
 | `designsnitch hook` | Called from the agent's hook. Checks the files the agent just changed. |
 
-`check`, `review`, `stats`, `colors` and `sizes` take paths, `--format json`, and `--config <file>`. Every command takes `--lang en|ko`.
+`check`, `review`, `stats`, `colors` and `sizes` take paths, `--format json`, and `--config <file>`. Every command takes `--lang en|ko`. `designsnitch --version` prints the version.
 
 ### Apply a reviewed choice
 
@@ -355,7 +355,7 @@ This is what is read from the token CSS.
 
 | Variable | Used for | When missing |
 | --- | --- | --- |
-| `--color-*` | Colors. The value must be a hex, `rgb()`, `hsl()` or `oklch()` color, or a `var()` that leads to one. | Every color written by hand becomes a warning |
+| `--color-*` | Colors. The value must be a hex, `rgb()`, `hsl()` or `oklch()` color, a color name, or a `var()` that leads to one. `hwb()`, `lab()`, `lch()`, `oklab()` and `color()` values are read too, and match only the same value written the same way. | Every color written by hand becomes a warning |
 
 Both of these shapes work.
 
@@ -508,7 +508,7 @@ The first line shows how many tokens and components were read from the config. A
 | `fixed` | Only with `--fix`: how many places were replaced. The rest of the result describes the code after the fix. |
 | `violations[].recommended` | The candidate that fits how the color is used: a `text-` class gets the token named for text, a border gets the one named for borders. Only set when exactly one candidate fits, and only a suggestion: an `ask` stays an `ask`. For `replace` and `migrate`, it is the candidate. |
 | `violations[].action` | How to handle the violation. `replace`: replacing `found` with the only candidate keeps the screen and the behavior the same. This includes eligible colors, radii and font sizes. `migrate`: a raw tag with exactly one design system component to move to. The tool cannot tell whether the component passes on the same props or renders the same default styles, so read the component first, then move the tag's props and drop classes the component already applies. The hook reports it after an edit but does not stop the agent from finishing over it. `ask`: a person has to decide: several candidates, a color with no token, a token whose value differs between themes, or a component whose props are dynamic or spread. `repair`: the file could not be parsed. |
-| `decisions` | The `ask` violations grouped into questions: one per color or tag with the same candidates. Each has how often it comes up (`uses`, `files`), up to five `locations`, the `candidates`, a `recommended` candidate when every location agrees, and the `reasons` a person has to decide: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height` or `no-class`, `near-token` or `existing-variable`. Most used first. |
+| `decisions` | The `ask` violations grouped into questions: one per color or tag with the same candidates. Each has how often it comes up (`uses`, `files`), up to five `locations`, the `candidates`, a `recommended` candidate when every location agrees, and the `reasons` a person has to decide: `multiple-candidates`, `no-token`, `themed-token`, `translucent`, `not-a-style`, `class-only-token`, `dynamic-props`, `unit-conversion`, `line-height`, `no-class`, `near-token`, `existing-variable`, `class-context` or `class-conflict`. Most used first. |
 | `next` | What an agent should do with this result, in order |
 | `unchecked` | Colors in other strings that were not checked (`colors`), and how many files they are in (`files`). The text output adds a line when there are any. |
 
@@ -518,7 +518,7 @@ The first line shows how many tokens and components were read from the config. A
 | 1 | Errors found |
 | 2 | Could not run (missing config file, token CSS or component directory, or bad arguments) |
 
-The check does not depend on the project's ESLint config. It reads `.js`, `.jsx`, `.ts`, `.tsx` and `.css` files and skips `node_modules`, `.next`, `dist`, `build`, `out` and `coverage`.
+The check does not depend on the project's ESLint config. It reads `.js`, `.jsx`, `.ts`, `.tsx` (and `.mjs`, `.cjs`, `.mts`, `.cts`) and `.css` files and skips `node_modules`, `.git`, `.next`, `dist`, `build`, `out` and `coverage`. A path that does not exist, or a file of another kind such as `.scss`, stops the command with exit code 2, so a mistyped path in CI does not pass as "no violations". Unknown keys in the config file stop it the same way, with the nearest valid key as a hint.
 
 ## Exceptions
 
@@ -710,7 +710,7 @@ Without `palette`, designsnitch does not flag default palette classes, and does 
   - **Everything else:** a color inside a longer string, such as a shadow value, is not checked. The check counts these in `unchecked` so that you know they are there.
 - **Where it looks in CSS:** colors in declaration values and arbitrary color classes in `@apply`, in `.css` files including CSS Modules. In the token CSS, declarations that define a variable (`--name: ...`) are skipped, since that is where tokens are defined. In every other CSS file they are checked like any other declaration. Radius and font size in declarations and `@apply` are checked there too, when the project has tokens for them.
 - **Themes:** when a token has different values per theme, all of them count as that token's value. Replacing a color with such a token changes the color in the other themes, so those errors are marked `ask`.
-- **Fixes:** `check --fix` and ESLint auto-fix leave uncertain class contexts (`class-context`), known collisions with built-in utilities such as `bg-none` (`class-conflict`), and theme-dependent sizes for review. Class edits require `class`, `className`, a recognized helper (`cn`, `cx`, `clsx`, `cva`, `tv`, `classNames`, `twMerge`) or CSS `@apply`. Tailwind prefixes only apply to theme variables. The collision checks are static and cannot cover every plugin.
+- **Fixes:** `check --fix` and ESLint auto-fix leave uncertain class contexts (`class-context`), known collisions with built-in utilities such as `bg-none` (`class-conflict`), and theme-dependent sizes for review. Class edits require `class`, `className`, a recognized helper (`cn`, `cx`, `clsx`, `cva`, `tv`, `classNames`, `twMerge`, `twJoin`, also when called as `utils.cn(...)`, and the keys of an object passed to them, as in `clsx({ "bg-[#fff]": active })`) or CSS `@apply`. Tailwind prefixes only apply to theme variables. The collision checks are static and cannot cover every plugin.
 
 ### Not supported yet
 
